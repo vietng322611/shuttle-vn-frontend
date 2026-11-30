@@ -422,6 +422,88 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assistant/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AssistantChatRequest"];
+                    "text/json": components["schemas"]["AssistantChatRequest"];
+                    "application/*+json": components["schemas"]["AssistantChatRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssistantChatResponseApiResponse"];
+                        "application/json": components["schemas"]["AssistantChatResponseApiResponse"];
+                        "text/json": components["schemas"]["AssistantChatResponseApiResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/assistant/chat/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["AssistantChatRequest"];
+                    "text/json": components["schemas"]["AssistantChatRequest"];
+                    "application/*+json": components["schemas"]["AssistantChatRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audits": {
         parameters: {
             query?: never;
@@ -2538,6 +2620,24 @@ export interface components {
         AccountType: "Customer" | "Employee";
         /** @enum {string} */
         ActorType: "System" | "Employee" | "Customer";
+        AssistantChatMessage: {
+            role?: string | null;
+            content?: string | null;
+        };
+        AssistantChatRequest: {
+            messages?: components["schemas"]["AssistantChatMessage"][] | null;
+        };
+        AssistantChatResponse: {
+            reply?: string | null;
+        };
+        AssistantChatResponseApiResponse: {
+            success?: boolean;
+            data?: components["schemas"]["AssistantChatResponse"];
+            message?: string | null;
+            errors?: {
+                [key: string]: string[];
+            } | null;
+        };
         AuditDto: {
             /** Format: int64 */
             id?: number;
@@ -2879,6 +2979,7 @@ export interface components {
             bookingId?: string | null;
             /** Format: double */
             pricePerHour?: number;
+            isMine?: boolean;
         };
         /** @enum {string} */
         CourtStatus: "Active" | "Maintenance" | "Closed";

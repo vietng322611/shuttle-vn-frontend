@@ -258,6 +258,7 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
                         nowFrac={nowFrac}
                         startMinutes={totalMin}
                         isPast={slotIsPast}
+                        isMine={slotFound?.isMine === true}
                         courtName={court.court.name}
                         onClickAvailable={readOnly ? undefined : (e, name, min) =>
                           handleClickAvailable(e, court.court.courtId, name, min, court.slots)

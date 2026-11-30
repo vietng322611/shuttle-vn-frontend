@@ -9,6 +9,7 @@ interface CourtSlotCellProps {
   nowFrac: number;
   startMinutes: number;
   isPast?: boolean;
+  isMine?: boolean;
   courtName: string;
   children?: React.ReactNode;
   onClickAvailable?: (
@@ -24,6 +25,7 @@ export function CourtSlotCell({
   isHourSep,
   startMinutes,
   isPast = false,
+  isMine = false,
   courtName,
   children,
   onClickAvailable,
@@ -41,11 +43,13 @@ export function CourtSlotCell({
           "w-full h-full rounded-[5px] border border-transparent flex items-center justify-center relative overflow-hidden",
           isClosed
             ? "slot-closed"
+            : isMine
+            ? "slot-mine"
             : status === "BOOKED"
             ? "slot-booked"
             : status === "AVAILABLE"
             ? onClickAvailable ? "slot-available" : "bg-white border-gray-200"
-            : "slot-mine",
+            : "bg-white border-gray-200",
           !onClickAvailable && "cursor-default!"
         )}
         title={
@@ -53,11 +57,13 @@ export function CourtSlotCell({
             ? "Đã qua"
             : isClosed
             ? "Đóng cửa"
+            : isMine
+            ? "Đặt của bạn"
             : status === "BOOKED"
             ? "Đã đặt"
             : status === "AVAILABLE"
             ? onClickAvailable ? "Còn trống – click để đặt" : "Còn trống"
-            : "Đặt của bạn"
+            : "Không khả dụng"
         }
         onClick={
           !isClosed && status === "AVAILABLE" && onClickAvailable

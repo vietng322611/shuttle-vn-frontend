@@ -46,6 +46,8 @@ export interface CourtSlot {
   displayStatus: SlotDisplayStatus;
   bookingId: string | null;
   pricePerHour: number;
+  // ponytail: backend khong phan biet het han vs nguoi khac dat; chi isMine dang ro.
+  isMine?: boolean;
 }
 
 export interface CourtGridItem {

@@ -314,9 +314,8 @@ const FIELD_LABELS: Record<string, string> = {
 
 function normalize(text: string): string {
   const compact = text.trim().replace(/\s+/g, " ").toLowerCase();
-  let end = compact.length;
-  while (end > 0 && compact[end - 1] === ".") end--;
-  return compact.slice(0, end);
+  // Bỏ chấm cuối kèm khoảng trắng thừa trước nó ("Error . " -> "error").
+  return compact.replace(/[ .]+$/, "");
 }
 
 function fieldLabel(field: string): string {
