@@ -1,0 +1,373 @@
+.customerLegend p {
+  margin-inline-end: auto;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.refreshStatus:has(p, span:not(:empty)) {
+  margin-block-end: 0.625rem;
+}
+
+.refreshError,
+.quoteError {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  background: var(--color-status-danger-bg);
+  color: var(--color-status-danger);
+}
+
+.frame {
+  min-width: 0;
+  transition: border-color var(--motion-rail) var(--motion-arrive);
+}
+
+.frame:focus-within {
+  border-color: var(--color-border-input);
+}
+
+@media (hover: hover) {
+  .frame:hover {
+    border-color: var(--color-border-input);
+  }
+}
+
+.gridScroll {
+  --court-name-width: 6.25rem;
+
+  position: relative;
+  scroll-padding-inline: var(--court-name-width) 0.25rem;
+  scrollbar-color: var(--color-text-muted) var(--color-surface-soft);
+}
+
+.gridScroll:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+.table {
+  width: max-content;
+}
+
+.table :is(thead th:first-child, th[scope="row"]) {
+  width: var(--court-name-width);
+  min-width: var(--court-name-width);
+  padding-inline: 0.625rem;
+  text-align: start;
+}
+
+.table th[scope="row"] {
+  height: 3.5rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.placeholderName {
+  display: block;
+  width: 3rem;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--color-surface-soft);
+}
+
+.placeholderSlot {
+  border-inline-end: 1px solid var(--color-border-line);
+  background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+.loading {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem;
+}
+
+.loading strong {
+  color: var(--color-text-ink);
+}
+
+.customerSlot {
+  min-height: 2.75rem;
+  scroll-margin-block: calc(var(--customer-header-height, 4rem) + 0.25rem) 0.5rem;
+}
+
+button.customerSlot:is(:hover, [aria-expanded="true"]) {
+  border-color: var(--color-border-focus);
+  background: var(--color-brand-subtle);
+}
+
+.customerSlot:is(:global(.slot-available), :global(.slot-mine)) {
+  transition:
+    background-color var(--motion-feedback) var(--motion-standard),
+    border-color var(--motion-feedback) var(--motion-standard),
+    transform var(--motion-feedback) var(--motion-standard);
+}
+
+.customerSlot:is(:global(.slot-available), :global(.slot-mine)):active {
+  transform: scale(0.98);
+}
+
+button.customerSlot:active {
+  background-color: color-mix(in srgb, var(--color-brand-subtle) 86%, var(--color-brand-primary));
+}
+
+.customerSlot:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+}
+
+.dialog {
+  position: fixed;
+  inset: 0;
+  width: min(100% - 2rem, 35rem);
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-card);
+  color: var(--color-text-ink);
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.dialog:modal {
+  background: var(--color-surface-card);
+}
+
+.dialog[open]:modal::backdrop {
+  background: rgb(23 47 77 / 0.38);
+  backdrop-filter: none;
+}
+
+.dialogBody {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dialogHeader h2 {
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.625rem;
+}
+
+.close {
+  width: 2.75rem;
+  flex: none;
+  padding: 0;
+}
+
+.selectionContext {
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.selectionContext span {
+  color: var(--color-text-secondary);
+}
+
+.dialog legend {
+  margin-block-end: 0.5rem;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.durationOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.duration {
+  position: relative;
+  display: grid;
+  min-width: 4.75rem;
+}
+
+.duration input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.duration span {
+  display: grid;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--color-border-input);
+  border-radius: var(--radius-md);
+  padding: 0.5rem;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.duration input:checked + span {
+  border-color: var(--color-brand-strong);
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+  box-shadow: inset 0 0 0 1px var(--color-brand-strong);
+}
+
+.duration input:disabled {
+  cursor: not-allowed;
+}
+
+.duration input:disabled + span {
+  border-style: dashed;
+  background: var(--color-surface-soft);
+  color: var(--color-text-muted);
+}
+
+.duration input:focus-visible + span,
+.dialog button:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.dialog[data-customer-slot-popup] .duration input:not(:disabled) + span {
+  transition:
+    background-color var(--motion-feedback) var(--motion-standard),
+    border-color var(--motion-feedback) var(--motion-standard),
+    color var(--motion-feedback) var(--motion-standard),
+    box-shadow var(--motion-feedback) var(--motion-standard),
+    transform var(--motion-feedback) var(--motion-standard);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dialog[data-customer-slot-popup] .duration input:not(:disabled, :checked):hover + span {
+    background-color: var(--color-surface-soft);
+  }
+}
+
+.dialog[data-customer-slot-popup] .duration input:not(:disabled):active + span {
+  background-color: color-mix(in srgb, var(--color-brand-subtle) 86%, var(--color-brand-primary));
+  transform: scale(0.98);
+}
+
+.quote {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.quoteAmount {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  border-block-start: 1px solid var(--color-border-line);
+  padding-block-start: 0.75rem;
+  font-weight: 600;
+}
+
+.quoteAmount strong {
+  color: var(--color-brand-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.unavailable {
+  border-radius: var(--radius-md);
+  padding: 0.75rem;
+  background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
+}
+
+.dialog[data-customer-slot-popup][open]:modal {
+  --slot-popup-start-opacity: 0.86;
+  animation: slotPopupEnter var(--motion-action) var(--motion-arrive);
+}
+
+.dialog[data-customer-slot-popup][open]:modal::backdrop {
+  --slot-popup-start-opacity: 0;
+  animation: slotPopupEnter var(--motion-action) var(--motion-arrive);
+}
+
+.loading strong,
+.emptyCard,
+.dialog[data-customer-slot-popup] [data-quote-pending] strong {
+  animation: courtStatusEnter var(--motion-feedback) var(--motion-arrive);
+}
+
+.errorCard {
+  animation: courtStatusOutline var(--motion-action) var(--motion-arrive);
+}
+
+@keyframes slotPopupEnter {
+  from { opacity: var(--slot-popup-start-opacity); }
+}
+
+@keyframes courtStatusEnter {
+  from { opacity: 0.88; }
+}
+
+@keyframes courtStatusOutline {
+  from { box-shadow: inset 0 0 0 1px var(--color-border-strong); }
+  to { box-shadow: inset 0 0 0 1px transparent; }
+}
+
+@media (min-width: 48rem) {
+  .gridScroll {
+    --court-name-width: 9.25rem;
+  }
+
+  .table :is(thead th:first-child, th[scope="row"]) {
+    padding-inline: 1rem;
+  }
+
+  .dialogBody {
+    padding: 1.5rem;
+  }
+
+  .reserve {
+    width: fit-content;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .customerLegend {
+    justify-content: flex-start;
+    row-gap: 0.5rem;
+  }
+
+  .customerLegend p {
+    flex-basis: 100%;
+  }
+
+  .dialog {
+    inset: auto 0 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .dialogBody {
+    padding-block-end: max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .dialog[data-customer-slot-popup][open]:modal {
+    --slot-popup-start-opacity: 0.76;
+  }
+}

@@ -5,6 +5,7 @@ import { UserRole } from "@/types";
 
 export interface AuthUser {
   accountId: string;
+  avatarUrl?: string | null;
   fullName: string;
   phone: string;
   email: string;

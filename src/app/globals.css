@@ -4,10 +4,136 @@
 @layer base {
   :root {
     --radius: 0.5rem;
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-full: 9999px;
+
+    /* Brand Semantics */
+    --color-brand-primary: #087F5B;
+    --color-brand-strong: #066649;
+    --color-brand-hover: #066649;
+    --color-brand-active: #05523A;
+    --color-brand-subtle: #E8F6EF;
+    --color-brand-ring: rgba(8, 127, 91, 0.25);
+
+    /* Surface & Canvas */
+    --color-surface-base: #FDF8F8;
+    --color-surface-bg: #FDF8F8;
+    --color-surface-card: #FFFFFF;
+    --color-surface-subtle: #EDF2F6;
+    --color-surface-soft: #EDF2F6;
+    --color-surface-sidebar: #FDF8F8;
+    --color-surface-header: #FFFFFF;
+
+    /* Text & Typography */
+    --color-text-primary: #172F4D;
+    --color-text-ink: #172F4D;
+    --color-text-secondary: #40556B;
+    --color-text-muted: #596D80;
+    --color-text-inverse: #FFFFFF;
+
+    /* Borders & Dividers */
+    --color-border-subtle: #DCE5ED;
+    --color-border-line: #DCE5ED;
+    --color-border-input: #B9C8D6;
+    --color-border-strong: #B9C8D6;
+    --color-border-focus: #087F5B;
+
+    /* Status Colors */
+    --color-status-success: #066649;
+    --color-status-success-bg: #E8F6EF;
+    --color-status-warning: #A45A0B;
+    --color-status-warning-bg: #FFF4E2;
+    --color-status-danger: #B42332;
+    --color-status-danger-bg: #FFF0F1;
+    --color-status-info: #245B99;
+    --color-status-info-bg: #EBF2FA;
+    --color-status-neutral-text: #40556B;
+    --color-status-neutral-bg: #EDF2F6;
+
+    /* Elevation */
+    --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.08);
+    --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.12);
+  }
+
+  .admin-shell {
+    /* Neutral surfaces and text for the admin shell and dashboard. */
+    --admin-canvas: #f7f8f7;
+    --admin-panel: var(--color-surface-card);
+    --admin-subtle: #f0f2f1;
+    --admin-ink: #181c1a;
+    --admin-ink-secondary: #505a54;
+    --admin-ink-muted: #5f6b64;
+    --admin-line: #dde3df;
+    --admin-control-line: #7c8981;
+
+    --admin-font-sans: var(--font-inter), system-ui, sans-serif;
+    --admin-font-display: var(--font-display), var(--admin-font-sans);
+    --admin-page-title-size: 1.5rem;
+    --admin-page-title-leading: 2.25rem;
+    --admin-kpi-size: 1.875rem;
+    --admin-kpi-leading: 2.25rem;
+    --admin-panel-title-size: 1rem;
+    --admin-panel-title-leading: 1.25rem;
+    --admin-body-size: 1rem;
+    --admin-body-leading: 1.5rem;
+    --admin-label-size: 0.875rem;
+    --admin-label-leading: 1.25rem;
+    --admin-caption-size: 0.75rem;
+    --admin-caption-leading: 1rem;
+    --admin-metadata-leading: 1.125rem;
+
+    --admin-gutter: 16px;
+    --admin-panel-padding: 16px;
+    --admin-panel-gap: 14px;
+    --admin-shell-inset: 10px;
+    --admin-sidebar-width: 270px;
+    --admin-sidebar-collapsed-width: 76px;
+    --admin-header-height: 64px;
+    --admin-court-usage-width: 434px;
+    --admin-kpi-min-height: 128px;
+    --admin-control-min-size: 44px;
+
+    --admin-border-width: 1px;
+    --admin-radius-control: 8px;
+    --admin-radius-nav: 10px;
+    --admin-radius-card: 12px;
+    --admin-radius-frame: 24px;
+    --admin-shadow-card: 0 1px 2px rgb(24 28 26 / 0.05);
+    --admin-shadow-popover: 0 8px 24px rgb(24 28 26 / 0.12);
+  }
+
+  @media (min-width: 480px) {
+    .admin-shell {
+      --admin-panel-padding: 20px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .admin-shell {
+      --admin-gutter: 24px;
+      --admin-page-title-size: 1.875rem;
+    }
   }
 
   body {
+    background-color: var(--color-surface-bg);
+    color: var(--color-text-ink);
+    font-family: var(--font-inter), system-ui, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .font-display {
+    font-family: var(--font-display), var(--font-inter), sans-serif;
+  }
+
+  .font-mono-data {
+    font-family: var(--font-inter), system-ui, sans-serif;
+    font-feature-settings: "tnum" 1;
+    font-variant-numeric: tabular-nums;
   }
 
   /* Tailwind v4 preflight sets buttons to cursor: default */
@@ -29,32 +155,40 @@
 }
 
 @layer components {
+  @media (min-width: 1024px) {
+    .admin-shell .admin-frame {
+      margin: var(--admin-shell-inset) var(--admin-shell-inset) var(--admin-shell-inset) 2px;
+      border: var(--admin-border-width) solid var(--admin-line);
+      border-radius: var(--admin-radius-frame);
+    }
+  }
+
   /* Court slot states */
   .slot-available {
-    @apply bg-white border border-gray-200 cursor-pointer transition-colors duration-100;
+    @apply bg-white border border-line cursor-pointer transition-colors duration-150 ease-out;
   }
   .slot-available:hover {
-    background: #f0fdf4;
-    border-color: #86efac;
+    background: var(--color-brand-subtle);
+    border-color: var(--color-brand-primary);
   }
   .slot-booked {
-    @apply bg-gray-200 border border-gray-300 cursor-not-allowed;
+    @apply bg-surface-soft border border-line cursor-not-allowed;
   }
   .slot-mine {
-    background: #10b981;
-    border-color: #059669;
+    background: var(--color-brand-primary);
+    border-color: var(--color-brand-strong);
     @apply border cursor-pointer;
   }
   .slot-closed {
-    background-color: #f3f4f6;
+    background-color: var(--color-surface-soft);
     background-image: repeating-linear-gradient(
       -45deg,
-      #d1d5db 0px,
-      #d1d5db 1.5px,
-      #e5e7eb 1.5px,
-      #e5e7eb 8px
+      #DCE5ED 0px,
+      #DCE5ED 1.5px,
+      #EDF2F6 1.5px,
+      #EDF2F6 8px
     );
-    @apply border border-gray-300 cursor-not-allowed;
+    @apply border border-line cursor-not-allowed;
   }
 }
 
@@ -67,11 +201,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: var(--color-border-strong);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: var(--color-text-muted);
 }
 
 input::-ms-reveal,
@@ -85,7 +219,7 @@ input::-ms-clear {
   appearance: none;
   pointer-events: auto;
   cursor: ew-resize;
-  background: linear-gradient(to right, transparent 7px, #166534 7px, #166534 11px, transparent 11px);
+  background: linear-gradient(to right, transparent 7px, #066649 7px, #066649 11px, transparent 11px);
 }
 
 .pricing-boundary::-moz-range-thumb {
@@ -94,5 +228,342 @@ input::-ms-clear {
   pointer-events: auto;
   cursor: ew-resize;
   border: 0;
-  background: #166534;
+  background: #066649;
+}
+
+dialog:modal {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+dialog:modal::backdrop {
+  background-color: color-mix(in oklab, var(--color-text-ink) 40%, transparent);
+  backdrop-filter: blur(var(--blur-xs, 4px));
+}
+
+  dialog[data-dialog-state="entering"]:modal::backdrop {
+    opacity: 0;
+  }
+
+  dialog[data-dialog-state="entered"]:modal::backdrop {
+    opacity: 1;
+    transition: opacity 360ms cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  dialog[data-dialog-state="entering"]:modal > :first-child {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.97);
+    will-change: transform, opacity;
+  }
+
+  dialog[data-dialog-state="entered"]:modal > :first-child {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    will-change: transform, opacity;
+    transition: opacity 460ms cubic-bezier(0.33, 1, 0.68, 1),
+      transform 500ms cubic-bezier(0.25, 1, 0.5, 1);
+  }
+
+  dialog:not([data-dialog-state], [data-ui-motion="lookup-dialog"]):modal::backdrop,
+  .fixed.inset-0:has(> [role="dialog"][aria-modal="true"]:not(#admin-sidebar)),
+  [data-ui-motion="backdrop"] {
+    animation: ui-fade-in 360ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+  }
+
+  :is(dialog:not([data-dialog-state], [data-ui-motion="lookup-dialog"]):modal > :first-child, [role="dialog"][aria-modal="true"]:not(#admin-sidebar)) {
+    animation: ui-dialog-in 500ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
+    will-change: transform, opacity;
+  }
+
+  [data-ui-motion="popover"],
+  [data-admin-motion="calendar"] {
+    --ui-popover-offset: -10px;
+    animation: ui-popover-in 360ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
+    transform-origin: top center;
+    will-change: transform, opacity;
+  }
+
+  [data-admin-motion="calendar"] {
+    --ui-popover-offset: -4px;
+    transform-origin: top left;
+  }
+
+  [data-admin-motion="calendar"][data-placement="top"] {
+    --ui-popover-offset: 4px;
+    transform-origin: bottom left;
+  }
+
+  [data-ui-motion="chat-panel"] {
+    animation: ui-chat-in 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    transform-origin: bottom right;
+    will-change: transform, opacity;
+  }
+
+  [data-ui-motion="drawer-top"] {
+    animation: ui-drawer-top-in 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ui-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ui-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ui-popover-offset, -8px)) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ui-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ui-drawer-top-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes admin-search-in {
+  from { transform: translateY(-28px) scale(0.97); }
+  to { transform: translateY(0) scale(1); }
+}
+
+/* Admin shell motion */
+.admin-shell {
+  --admin-motion-feedback: var(--motion-feedback);
+  --admin-motion-action: var(--motion-action);
+  --admin-motion-rail: var(--motion-rail);
+  --admin-motion-standard: var(--motion-standard);
+  --admin-motion-arrive: var(--motion-arrive);
+  --admin-motion-leave: var(--motion-leave);
+  --admin-motion-account-spring: var(--motion-spring-account);
+  --admin-motion-search-spring: var(--motion-spring-search);
+  --admin-motion-drawer-spring: var(--motion-spring-drawer);
+}
+
+.admin-shell :where(button, a[href], [role="button"], summary, tr) {
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--admin-motion-feedback);
+  transition-timing-function: var(--admin-motion-standard);
+}
+
+.admin-shell :where(input:not([type="range"]), select, textarea) {
+  transition: background-color var(--admin-motion-feedback) var(--admin-motion-standard),
+    border-color var(--admin-motion-feedback) var(--admin-motion-standard),
+    box-shadow var(--admin-motion-feedback) var(--admin-motion-standard);
+}
+
+.admin-shell #quick-lookup-keyword {
+  transition: none;
+}
+
+.admin-shell [data-ui-button] {
+  scale: none;
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: var(--admin-motion-action);
+}
+
+.admin-shell :where(#admin-navigation a, [data-admin-motion="tab"], button[aria-pressed]) {
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: var(--admin-motion-feedback);
+}
+
+.admin-shell [data-ui-button][data-admin-motion="tab"] {
+  transition-duration: var(--admin-motion-feedback);
+}
+
+.admin-shell :where([data-admin-motion="search"], [data-admin-motion="account"]) {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: var(--admin-motion-action);
+}
+
+.admin-shell :where([data-admin-motion="search"] > :first-child, #admin-navigation a > :first-child) {
+  transition: transform var(--admin-motion-rail) var(--admin-motion-arrive);
+}
+
+.admin-shell [data-admin-motion="card"] {
+  position: relative;
+  isolation: isolate;
+}
+
+.admin-shell [data-admin-motion="card"]::before {
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border-radius: var(--admin-radius-control);
+  background: var(--color-status-warning-bg);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  opacity: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.admin-shell [data-admin-motion="card"]:focus-visible::before {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .admin-shell [data-admin-motion="card"]:hover::before {
+    opacity: 1;
+  }
+}
+
+.admin-shell #admin-account-actions:not([data-open]),
+.admin-shell [data-admin-motion="drawer-backdrop"]:not([data-open]) {
+  display: none;
+}
+
+.admin-shell [data-ui-button]:not(:disabled, [aria-disabled="true"]):active {
+  transform: scale(0.96);
+}
+
+.admin-shell :where(#admin-navigation a:active, [data-admin-motion="account"]:active) {
+  transform: scale(0.98);
+}
+
+.admin-shell [data-admin-motion="search"]:active {
+  transform: scale(0.99);
+}
+
+.admin-shell :where([data-admin-motion="tab"], button[aria-pressed]):not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.admin-shell [data-admin-motion="card"]::before {
+  transform: scale(0.95);
+  transition: opacity var(--admin-motion-rail) var(--admin-motion-arrive),
+    transform var(--admin-motion-rail) var(--admin-motion-arrive);
+}
+
+.admin-shell [data-admin-motion="card"]:focus-visible::before {
+  transform: none;
+}
+
+.admin-shell [data-admin-motion="card"] > div {
+  transition: transform var(--admin-motion-feedback) var(--admin-motion-arrive);
+}
+
+.admin-shell [data-admin-motion="card"]:active > div {
+  transform: scale(0.97);
+}
+
+.admin-shell #admin-account-actions[data-open] {
+  transition: opacity 350ms var(--admin-motion-account-spring),
+    transform 350ms var(--admin-motion-account-spring);
+}
+
+.admin-shell #admin-account-actions {
+  transform-origin: bottom left;
+}
+
+.admin-shell dialog[data-ui-motion="lookup-dialog"]:modal::backdrop {
+  animation: ui-fade-in 360ms cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+.admin-shell dialog[data-ui-motion="lookup-dialog"]:modal > :first-child {
+  animation: ui-fade-in 460ms cubic-bezier(0.33, 1, 0.68, 1) backwards,
+    admin-search-in 500ms cubic-bezier(0.25, 1, 0.5, 1) backwards;
+  will-change: transform, opacity;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-shell #admin-navigation a:hover > :first-child {
+    transform: scale(1.1);
+  }
+
+  .admin-shell [data-admin-motion="search"]:hover > :first-child {
+    transform: rotate(-12deg) scale(1.1);
+  }
+
+  .admin-shell [data-admin-motion="card"]:hover::before {
+    transform: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-shell #admin-sidebar {
+    transition: width var(--admin-motion-rail) var(--admin-motion-arrive),
+      padding var(--admin-motion-rail) var(--admin-motion-standard);
+  }
+}
+
+@media (width < 1024px) {
+  .admin-shell #admin-sidebar[aria-modal="true"] {
+    transition: transform 460ms var(--admin-motion-drawer-spring);
+  }
+
+  .admin-shell [data-admin-motion="drawer-backdrop"][data-open] {
+    transition: opacity 260ms ease-out;
+  }
+}
+
+@starting-style {
+  .admin-shell #admin-account-actions[data-open] {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+
+  @media (width < 1024px) {
+    .admin-shell #admin-sidebar[aria-modal="true"] {
+      transform: translateX(-100%);
+    }
+
+    .admin-shell [data-admin-motion="drawer-backdrop"][data-open] {
+      opacity: 0;
+    }
+  }
+}
+
+/* These surfaces may finish visually after close while immediately giving focus back. */
+@supports (interactivity: inert) {
+  .admin-shell #admin-account-actions:not([data-open]) {
+    opacity: 0;
+    transform: translateY(2px) scale(0.96);
+    interactivity: inert;
+    transition: opacity 120ms var(--admin-motion-leave),
+      transform 120ms var(--admin-motion-leave), display 120ms allow-discrete;
+  }
+
+  @media (width < 1024px) {
+    .admin-shell #admin-sidebar:not([aria-modal="true"]) {
+      transform: translateX(-100%);
+      interactivity: inert;
+      transition: transform 230ms var(--admin-motion-leave), display 230ms allow-discrete;
+    }
+
+    .admin-shell [data-admin-motion="drawer-backdrop"]:not([data-open]) {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms var(--admin-motion-leave), display 180ms allow-discrete;
+    }
+  }
 }

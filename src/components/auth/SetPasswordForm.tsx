@@ -1,26 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { toast } from "sonner";
-
-import { Label } from "@/components/ui/Label";
-import { Input } from "@/components/ui/Input";
-import { Button } from "@/components/ui/Button";
+import styles from "@/app/(auth)/auth.module.css";
+import { AuthField } from "@/components/auth/AuthField";
 import { ResendSetupLinkButton } from "@/components/auth/ResendSetupLinkButton";
-
+import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
-
-import { getErrorMessage, hasApiFieldError } from "@/utils";
+import { getApiFieldErrors, getErrorMessage, hasApiFieldError } from "@/utils";
 
 const setPasswordSchema = z
   .object({
-    password: z
-      .string()
+    password: z.string()
       .min(8, "Mật khẩu tối thiểu 8 ký tự")
       .max(128, "Mật khẩu tối đa 128 ký tự"),
     confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu"),
@@ -39,15 +33,13 @@ interface SetPasswordFormProps {
 
 export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
   const { setPassword, isSettingPassword } = useAuth();
-  const [isLinkInvalid, setIsLinkInvalid] = useState(!email || !token);
+  const [linkRejected, setLinkRejected] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const invalidNotice = useRef<HTMLDivElement>(null);
+  const isLinkInvalid = !email || !token || linkRejected;
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<SetPasswordFormData>({
-    resolver: zodResolver(setPasswordSchema),
-  });
+  const { register, handleSubmit, setError, formState: { errors } } =
+    useForm<SetPasswordFormData>({ resolver: zodResolver(setPasswordSchema) });
 
   useEffect(() => {
     if (!token) return;
@@ -56,103 +48,83 @@ export function SetPasswordForm({ email, token }: SetPasswordFormProps) {
     window.history.replaceState(null, "", `${url.pathname}${url.search}`);
   }, [token]);
 
-  const onSubmit = (data: SetPasswordFormData) => {
-    setPassword(
-      {
-        email,
-        token,
-        password: data.password,
-        confirmPassword: data.confirmPassword,
-      },
-      {
-        onError: (error) => {
-          if (hasApiFieldError(error, "Token")) {
-            setIsLinkInvalid(true);
-            return;
-          }
-          toast.error(getErrorMessage(error));
-        },
-      }
-    );
-  };
+  useEffect(() => {
+    if (linkRejected) invalidNotice.current?.focus();
+  }, [linkRejected]);
 
-  if (isLinkInvalid) {
-    return (
-      <div className="flex flex-col items-center gap-4 text-center">
-        <span className="material-symbols-outlined text-[40px] text-red-500">
-          link_off
-        </span>
-        <div role="alert">
-          <p className="font-display text-[15px] font-bold text-gray-900">
-            Liên kết không hợp lệ hoặc đã hết hạn
-          </p>
-          <p className="mt-1.5 text-[13px] text-gray-500">
-            Liên kết thiết lập mật khẩu chỉ có hiệu lực 24 giờ và dùng được một
-            lần. Hồ sơ và lịch sử đặt sân của bạn vẫn được giữ nguyên.
-          </p>
-        </div>
-        {email && <ResendSetupLinkButton email={email} />}
-        <p className="text-[13px] text-gray-500">
-          Đã đặt mật khẩu rồi?
-          <Link
-            href="/login"
-            className="ml-1 font-semibold text-emerald-500 transition-colors hover:text-emerald-600"
-          >
-            Đăng nhập
-          </Link>
-        </p>
-      </div>
-    );
+  function onSubmit(data: SetPasswordFormData) {
+    setSubmitError("");
+    setPassword({ email, token, ...data }, {
+      onError: (error) => {
+        if (hasApiFieldError(error, "Token")) {
+          setLinkRejected(true);
+          return;
+        }
+        const fieldErrors = getApiFieldErrors(error);
+        const knownErrors = [
+          ["password", fieldErrors.password],
+          ["confirmPassword", fieldErrors.confirmpassword],
+        ] as const;
+        const fields = knownErrors.filter(([, message]) => message);
+        fields.forEach(([field, message], index) => {
+          setError(field, { type: "server", message }, { shouldFocus: index === 0 });
+        });
+        if (fields.length === 0) setSubmitError(getErrorMessage(error));
+      },
+    });
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
-      <div className="text-center">
-        <p className="font-display text-[15px] font-bold text-gray-900">
-          Đặt mật khẩu tài khoản
-        </p>
-        <p className="mt-1.5 break-all text-[13px] text-gray-500">{email}</p>
-      </div>
-
-      <div>
-        <Label htmlFor="password" required>
-          Mật khẩu mới
-        </Label>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          placeholder="8–128 ký tự"
-          icon={
-            <span className="material-symbols-outlined text-[18px]">lock</span>
-          }
-          error={errors.password?.message}
-          {...register("password")}
-        />
-      </div>
-
-      <div>
-        <Label htmlFor="confirmPassword" required>
-          Xác nhận mật khẩu
-        </Label>
-        <Input
-          id="confirmPassword"
-          type="password"
-          autoComplete="new-password"
-          placeholder="Nhập lại mật khẩu"
-          icon={
-            <span className="material-symbols-outlined text-[18px]">
-              lock_reset
-            </span>
-          }
-          error={errors.confirmPassword?.message}
-          {...register("confirmPassword")}
-        />
-      </div>
-
-      <Button type="submit" loading={isSettingPassword} className="mt-1">
-        ĐẶT MẬT KHẨU
-      </Button>
-    </form>
+    <>
+      {isLinkInvalid ? (
+        <div className={styles.form}>
+          <div
+            ref={invalidNotice}
+            tabIndex={-1}
+            className={styles.notice}
+            data-tone="danger"
+            data-ui-motion="notice"
+          >
+            <strong>Liên kết không hợp lệ hoặc đã hết hạn</strong>
+            <p>
+              {email
+                ? "Liên kết chỉ dùng được một lần trong vòng 24 giờ. Hãy yêu cầu liên kết mới."
+                : "Hãy mở liên kết kích hoạt mới nhất trong email. Nếu cần gửi lại, hãy đăng nhập để yêu cầu liên kết mới."}
+            </p>
+          </div>
+          {email && <ResendSetupLinkButton email={email} />}
+        </div>
+      ) : (
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className={styles.form}>
+          <div className={styles.notice} data-ui-motion="notice">
+            <strong>Email kích hoạt</strong>
+            <p>{email}</p>
+          </div>
+          <input type="hidden" name="username" autoComplete="username" value={email} />
+          {submitError && (
+            <p className={styles.notice} data-tone="danger" data-ui-motion="notice" role="alert">
+              {submitError}
+            </p>
+          )}
+          <AuthField
+            id="password" label="Mật khẩu mới" type="password" autoComplete="new-password"
+            placeholder="Nhập mật khẩu mới" hint="Từ 8 đến 128 ký tự."
+            required error={errors.password?.message} {...register("password")}
+          />
+          <AuthField
+            id="confirmPassword" label="Xác nhận mật khẩu" type="password" autoComplete="new-password"
+            placeholder="Nhập lại mật khẩu mới" required error={errors.confirmPassword?.message}
+            {...register("confirmPassword")}
+          />
+          <Button type="submit" loading={isSettingPassword} className={styles.submit}>
+            {isSettingPassword ? "Đang kích hoạt…" : "Kích hoạt tài khoản"}
+          </Button>
+          <span className="sr-only" role="status">{isSettingPassword && "Đang kích hoạt…"}</span>
+        </form>
+      )}
+      <Link href="/login" className={`${styles.navigationLink} ${styles.backLink}`}>
+        Về đăng nhập
+      </Link>
+    </>
   );
 }

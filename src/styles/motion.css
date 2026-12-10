@@ -1,0 +1,80 @@
+:root {
+  --motion-feedback: 150ms;
+  --motion-action: 200ms;
+  --motion-rail: 300ms;
+  --motion-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-arrive: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-leave: cubic-bezier(0.55, 0, 1, 0.45);
+  --motion-spring-account: linear(0, 0.165 6%, 0.465 12%, 0.733 18%, 0.911 24%, 1.004 30%, 1.043 39%, 1.031 48%, 1.008 60%, 1);
+  --motion-spring-search: linear(0, 0.064 4%, 0.204 8%, 0.45 14%, 0.663 20%, 0.856 28%, 0.971 38%, 1.011 55%, 1);
+  --motion-spring-drawer: linear(0, 0.104 6%, 0.318 12%, 0.586 19%, 0.746 25%, 0.894 33%, 0.95 39%, 0.986 45%, 1.011 63%, 1);
+}
+
+[data-ui-motion="card"] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-ui-motion="card"]::before {
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border-radius: var(--radius);
+  background: var(--color-status-warning-bg);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  opacity: 0;
+  transform: scale(0.95);
+  transition: opacity var(--motion-rail) var(--motion-arrive),
+    transform var(--motion-rail) var(--motion-arrive);
+  content: "";
+  pointer-events: none;
+}
+
+[data-ui-motion="card"]:focus-visible::before {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: hover) {
+  [data-ui-motion="card"]:hover::before {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-ui-motion="card"] > div {
+  transition: transform var(--motion-feedback) var(--motion-arrive);
+}
+
+[data-ui-motion="card"]:active > div {
+  transform: scale(0.97);
+}
+
+[data-ui-motion="tab"] {
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: var(--motion-feedback);
+  transition-timing-function: var(--motion-standard);
+}
+
+[data-ui-motion="tab"]:active:where(:not(:disabled, [aria-disabled="true"])) {
+  transform: scale(0.96);
+}
+
+[data-ui-motion="entrance"] {
+  animation: ui-entrance-in var(--motion-action) var(--motion-arrive) backwards;
+}
+
+[data-ui-motion="notice"] {
+  animation: ui-drawer-top-in var(--motion-rail) var(--motion-arrive) backwards;
+}
+
+@keyframes ui-entrance-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

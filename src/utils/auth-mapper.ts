@@ -8,6 +8,7 @@ export function mapAccountToAuthUser(userAccount: UserAccount): AuthUser {
     }
     return {
       accountId: userAccount.accountId,
+      avatarUrl: userAccount.avatarUrl ?? null,
       fullName: userAccount.customer.fullName,
       phone: userAccount.customer.phone,
       email: userAccount.customer.email,
@@ -20,6 +21,7 @@ export function mapAccountToAuthUser(userAccount: UserAccount): AuthUser {
   }
   return {
     accountId: userAccount.accountId,
+    avatarUrl: userAccount.avatarUrl ?? null,
     fullName: userAccount.employee.fullName,
     phone: userAccount.employee.phone,
     email: userAccount.employee.email,

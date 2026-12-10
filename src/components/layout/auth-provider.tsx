@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { QUERY_KEYS } from "@/config/app";
 import { authService } from "@/services";
 import { useAuthStore } from "@/stores/auth.store";
 import { getErrorMessage, isUnauthorizedError } from "@/utils";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
   const clearAuth = useAuthStore((state) => state.clearAuth);
   const setLoading = useAuthStore((state) => state.setLoading);
@@ -14,8 +17,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    authService
-      .getProfile()
+    queryClient
+      .fetchQuery({ queryKey: QUERY_KEYS.authProfile, queryFn: authService.getProfile, retry: false })
       .then((authUser) => {
         if (active) setUser(authUser);
       })
@@ -35,7 +38,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [setUser, clearAuth, setLoading]);
+  }, [queryClient, setUser, clearAuth, setLoading]);
 
   return <>{children}</>;
 }

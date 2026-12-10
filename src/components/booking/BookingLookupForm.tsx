@@ -1,121 +1,88 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { cn } from "@/utils";
+import styles from "./customer-booking.module.css";
 
 interface BookingLookupFormProps {
   onSubmit: (code: string, contact: string) => void;
+  pending: boolean;
 }
 
-export function BookingLookupForm({ onSubmit }: BookingLookupFormProps) {
+export function BookingLookupForm({ onSubmit, pending }: BookingLookupFormProps) {
   const [code, setCode] = useState("");
   const [contact, setContact] = useState("");
   const [error, setError] = useState("");
+  const [contactError, setContactError] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
 
-  const contactIcon = contact.includes("@") ? "mail" : "phone";
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
 
-  function validateAndSubmit(submitCode: string, submitContact: string) {
-    const normalized = submitCode.trim().toUpperCase();
-    if (!normalized || !normalized.startsWith("DS-") || normalized.length < 4) {
-      setError("Mã đặt sân không hợp lệ (phải có định dạng DS-XXXXX)");
+    const normalized = code.trim().toUpperCase();
+    const normalizedContact = contact.trim();
+    if (!normalized.startsWith("DS-") || normalized.length < 4) {
+      setError(normalized ? "Mã đặt sân phải bắt đầu bằng DS-, ví dụ DS-XXXXX." : "Nhập mã đặt sân.");
+      formRef.current?.querySelector<HTMLInputElement>("#bookingCode")?.focus();
+      return;
+    }
+    if (!normalizedContact) {
+      setError("");
+      setContactError("Nhập số điện thoại hoặc email đã dùng khi đặt sân.");
+      formRef.current?.querySelector<HTMLInputElement>("#contact")?.focus();
       return;
     }
     setError("");
-    onSubmit(normalized, submitContact.trim());
-  }
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    validateAndSubmit(code, contact);
+    setContactError("");
+    onSubmit(normalized, normalizedContact);
   }
 
   return (
-    <div
-      className="bg-white rounded-[14px] p-[26px]"
-      style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}
-    >
-      <form onSubmit={handleSubmit}>
-        {/* Booking code */}
-        <div className="mb-4">
-          <label
-            htmlFor="bookingCode"
-            className="block text-[11px] font-semibold uppercase tracking-[0.07em] text-gray-500 mb-1.5 font-mono"
-          >
-            Mã đặt sân *
-          </label>
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[17px] text-gray-400 pointer-events-none">
-              confirmation_number
-            </span>
-            <input
-              id="bookingCode"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase());
-                setError("");
-              }}
-              type="text"
-              placeholder="DS-XXXXX"
-              className={`w-full bg-gray-50 border rounded-lg text-[#1a1a2e] text-sm pl-10 pr-3 py-[11px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-gray-400 font-mono tracking-[0.08em] uppercase focus:border-emerald-500 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.12)] focus:bg-white ${
-                error
-                  ? "border-red-400 focus:border-red-400 focus:shadow-[0_0_0_3px_rgba(239,68,68,0.12)]"
-                  : "border-gray-200"
-              }`}
-            />
-          </div>
-          {error && (
-            <p className="flex items-center gap-1 text-xs text-red-500 mt-1">
-              <span className="material-symbols-outlined text-[14px]">
-                error
-              </span>
-              {error}
-            </p>
-          )}
-        </div>
-
-        {/* Contact (optional) */}
-        <div className="mb-3.5">
-          <label
-            htmlFor="contact"
-            className="block text-[11px] font-semibold uppercase tracking-[0.07em] text-gray-500 mb-1.5 font-mono"
-          >
-            Số điện thoại hoặc Email (Không bắt buộc)
-          </label>
-          <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[17px] text-gray-400 pointer-events-none">
-              {contactIcon}
-            </span>
-            <input
-              id="contact"
-              value={contact}
-              onChange={(e) => setContact(e.target.value)}
-              type="text"
-              placeholder="090xxxxxxx hoặc email@gmail.com"
-              className="w-full bg-gray-50 border border-gray-200 rounded-lg text-[#1a1a2e] text-sm pl-10 pr-3 py-[11px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-gray-400 focus:border-emerald-500 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.12)] focus:bg-white"
-            />
-          </div>
-        </div>
-
-        {/* Info note */}
-        <div className="flex items-start gap-2.5 px-3.5 py-2.5 bg-green-50 border border-green-200 rounded-lg text-xs text-green-800 leading-relaxed mb-[22px]">
-          <span className="material-symbols-outlined text-[16px] text-emerald-500 flex-shrink-0 mt-px">
-            info
-          </span>
-          <p className="m-0">
-            Mã đặt sân có định dạng{" "}
-            <strong className="font-mono">DS-XXXXX</strong> và được cung cấp khi
-            bạn đặt sân thành công.
-          </p>
-        </div>
-
-        {/* Submit */}
-        <button
-          type="submit"
-          className="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-500 text-white rounded-lg py-3 text-[13px] font-mono font-medium tracking-[0.04em] transition-[background,box-shadow] duration-150 hover:bg-emerald-600 hover:shadow-[0_4px_14px_rgba(16,185,129,0.28)]"
-        >
-          <span className="material-symbols-outlined text-[17px]">search</span>
-          TRA CỨU ĐƠN
-        </button>
-      </form>
-    </div>
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className={cn(styles.surface, "space-y-4 p-4 sm:p-5")}>
+      <div className="space-y-1.5">
+        <label htmlFor="bookingCode" className="block text-sm font-semibold">Mã đặt sân <span aria-hidden="true">*</span></label>
+        <Input
+          id="bookingCode"
+          value={code}
+          onChange={(event) => { setCode(event.target.value.toUpperCase()); setError(""); }}
+          type="text"
+          required
+          autoCapitalize="characters"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="DS-XXXXX"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "lookup-code-error" : undefined}
+          readOnly={pending}
+          className={cn("text-base tabular-nums sm:text-sm", error && "border-status-danger")}
+        />
+        {error && <p id="lookup-code-error" role="alert" className="text-sm text-status-danger" data-ui-motion="notice">{error}</p>}
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="contact" className="block text-sm font-semibold">
+          Số điện thoại hoặc email <span aria-hidden="true">*</span>
+        </label>
+        <Input
+          id="contact"
+          value={contact}
+          onChange={(event) => { setContact(event.target.value); setContactError(""); }}
+          type="text"
+          required
+          autoComplete="off"
+          aria-invalid={Boolean(contactError)}
+          aria-describedby={contactError ? "lookup-contact-help lookup-contact-error" : "lookup-contact-help"}
+          readOnly={pending}
+          className={cn("text-base sm:text-sm", contactError && "border-status-danger")}
+        />
+        <p id="lookup-contact-help" className="text-sm text-ink-secondary">Nhập số điện thoại hoặc email đã dùng khi đặt sân để xác minh.</p>
+        {contactError && <p id="lookup-contact-error" role="alert" className="text-sm text-status-danger" data-ui-motion="notice">{contactError}</p>}
+      </div>
+      <Button type="submit" loading={pending} icon="search">
+        {pending ? "Đang tra cứu…" : "Tra cứu đơn"}
+      </Button>
+    </form>
   );
 }

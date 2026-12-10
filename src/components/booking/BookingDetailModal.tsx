@@ -1,79 +1,110 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect, useId } from "react";
 
 import { BookingDetailView } from "@/components/booking/BookingDetailView";
 import { Button } from "@/components/ui/Button";
+import { ModalDialog } from "@/components/ui/ModalDialog";
+import {
+  OperationsErrorCard,
+  OperationsLoadingCard,
+} from "@/components/ui/OperationsState";
 import { useBookingDetail } from "@/hooks";
 import { getErrorMessage } from "@/utils";
 
 interface BookingDetailModalProps {
   bookingId: string;
   onClose: () => void;
+  restoreNestedFocus?: () => void;
 }
 
 export function BookingDetailModal({
   bookingId,
   onClose,
+  restoreNestedFocus,
 }: BookingDetailModalProps) {
+  const titleId = useId();
   const {
     data: booking,
     isLoading,
     isError,
     error,
+    refetch,
   } = useBookingDetail(bookingId);
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-900/60 p-4 backdrop-blur-[2px]">
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Chi tiết đặt sân"
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl border border-gray-200 bg-white shadow-2xl"
-      >
-        <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
-          <h2 className="font-bold text-gray-900">Chi tiết đặt sân</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng"
-            className="text-gray-400 hover:text-gray-700"
-          >
-            <span className="material-symbols-outlined">close</span>
-          </button>
-        </div>
+  useEffect(() => {
+    if (restoreNestedFocus) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, restoreNestedFocus]);
 
-        <div className="overflow-y-auto p-6">
-          {isLoading && (
-            <p className="py-8 text-center font-mono text-sm text-slate-500">
-              Đang tải chi tiết đơn...
-            </p>
-          )}
-          {isError && (
-            <p className="py-8 text-center text-sm text-red-600">
-              {getErrorMessage(error)}
-            </p>
-          )}
-          {booking && <BookingDetailView booking={booking} />}
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
-          <Button
-            type="button"
-            variant="outline"
-            className="w-auto"
-            onClick={onClose}
-          >
-            Đóng
-          </Button>
-          <Link
-            href={`/bookings/${bookingId}`}
-            className="inline-flex items-center rounded-[7px] bg-emerald-500 px-4 py-3 font-mono text-[13px] font-medium tracking-[0.05em] text-white transition-colors hover:bg-emerald-600"
-          >
-            Mở trang xử lý
-          </Link>
-        </div>
+  const overlayClass = "items-center justify-center bg-ink/40 p-4 backdrop-blur-xs";
+  const panel = (
+    <div
+      role={restoreNestedFocus ? undefined : "dialog"}
+      aria-modal={restoreNestedFocus ? undefined : true}
+      aria-labelledby={restoreNestedFocus ? undefined : titleId}
+      className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[12px] border border-line bg-white shadow-xl"
+    >
+      <div className="flex items-center justify-between border-b border-line px-6 py-4">
+        <h2
+          id={titleId}
+          className="font-display text-[18px] font-medium leading-[26px] text-ink"
+        >
+          Chi tiết đặt sân
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Đóng"
+          className="flex size-[36px] items-center justify-center rounded-[8px] text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+        >
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            close
+          </span>
+        </button>
       </div>
+
+      <div className="overflow-y-auto p-6">
+        {isLoading && <OperationsLoadingCard embedded rows={3} />}
+        {isError && (
+          <OperationsErrorCard
+            embedded
+            title="Không thể tải chi tiết đơn"
+            message={getErrorMessage(error)}
+            onRetry={() => void refetch()}
+          />
+        )}
+        {booking && <BookingDetailView booking={booking} layout="stack" />}
+      </div>
+
+      <div className="flex justify-end gap-3 border-t border-line bg-surface-bg px-6 py-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Đóng
+        </Button>
+      </div>
+    </div>
+  );
+
+  if (restoreNestedFocus) {
+    return (
+      <ModalDialog titleId={titleId} onClose={onClose} restoreFocus={restoreNestedFocus} className={overlayClass}>
+        {panel}
+      </ModalDialog>
+    );
+  }
+
+  return (
+    <div
+      className={`fixed inset-0 z-[100] flex ${overlayClass}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {panel}
     </div>
   );
 }

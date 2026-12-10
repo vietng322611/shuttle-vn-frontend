@@ -124,6 +124,7 @@ export interface BookingAdminQueryParams {
 }
 
 export const QUERY_KEYS = {
+  authProfile: ["auth", "profile"] as const,
   courts: ["courts"] as const,
   court: (id: number) => ["court", id] as const,
   courtSchedules: (courtId: number) => ["court-schedules", courtId] as const,

@@ -1,52 +1,31 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { cn } from "@/utils";
-import { CourtSlot } from "@/types";
+import { useEffect, useId, useRef, type RefObject } from "react";
+import { Button } from "@/components/ui/Button";
 import { usePricePreview } from "@/hooks/useBooking";
-
-interface Duration {
-  label: string;
-  mins: number;
-  price: number; // VND
-}
+import type { CourtSlot } from "@/types";
+import { formatCurrency, formatDate } from "@/utils";
+import styles from "./court-selection.module.css";
 
 const SLOT_MIN = 30;
 const DURATION_OPTIONS = [60, 90, 120, 150, 180];
-const MAX_SLOTS = DURATION_OPTIONS[DURATION_OPTIONS.length - 1] / SLOT_MIN;
 
-function pad(n: number) {
-  return String(n).padStart(2, "0");
-}
 function toHHMM(totalMin: number) {
-  return `${pad(Math.floor(totalMin / 60))}:${pad(totalMin % 60)}`;
-}
-function formatVnd(v: number) {
-  return `${new Intl.NumberFormat("vi-VN").format(Math.round(v))} ₫`;
-}
-function formatDuration(mins: number) {
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m ? `${h} giờ ${m}` : `${h} giờ`;
+  const hours = String(Math.floor(totalMin / 60)).padStart(2, "0");
+  const minutes = String(totalMin % 60).padStart(2, "0");
+  return `${hours}:${minutes}`;
 }
 
-/** Consecutive AVAILABLE slots from startMinutes; price = Σ(pricePerHour / 2) per 30-min slot (BR-07). */
-function buildDurations(slots: CourtSlot[], startMinutes: number): Duration[] {
-  const startIdx = slots.findIndex((s) => s.startTime === toHHMM(startMinutes));
-  if (startIdx < 0) return [];
+function consecutiveMinutes(slots: CourtSlot[], startTime: string) {
+  const start = slots.findIndex((slot) => slot.startTime === startTime);
+  if (start < 0) return 0;
 
-  const result: Duration[] = [];
-  let total = 0;
-  for (let n = 1; n <= MAX_SLOTS; n++) {
-    const slot = slots[startIdx + n - 1];
-    if (!slot || slot.displayStatus !== "AVAILABLE") break;
-    total += slot.pricePerHour / 2;
-    const mins = n * SLOT_MIN;
-    if (DURATION_OPTIONS.includes(mins)) {
-      result.push({ label: formatDuration(mins), mins, price: total });
-    }
+  let minutes = 0;
+  for (const slot of slots.slice(start, start + DURATION_OPTIONS[DURATION_OPTIONS.length - 1] / SLOT_MIN)) {
+    if (slot.displayStatus !== "AVAILABLE") break;
+    minutes += SLOT_MIN;
   }
-  return result;
+  return minutes;
 }
 
 export interface SlotPopupState {
@@ -54,15 +33,16 @@ export interface SlotPopupState {
   date: string;
   courtName: string;
   startMinutes: number;
-  slots: CourtSlot[];
-  anchorEl?: HTMLElement;
-  x: number;
-  y: number;
+  anchorEl: HTMLElement;
 }
 
 interface SlotPopupProps {
   state: SlotPopupState;
+  customer: boolean;
+  slots?: CourtSlot[];
   selectedDuration: number;
+  availabilityError: boolean;
+  focusFallback: RefObject<HTMLDivElement | null>;
   onSelectDuration: (idx: number) => void;
   onReserve: (durationMinutes: number) => void;
   onClose: () => void;
@@ -70,154 +50,114 @@ interface SlotPopupProps {
 
 export function SlotPopup({
   state,
+  customer,
+  slots,
   selectedDuration,
+  availabilityError,
+  focusFallback,
   onSelectDuration,
   onReserve,
   onClose,
 }: SlotPopupProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const durations = useMemo(
-    () => buildDurations(state.slots, state.startMinutes),
-    [state.slots, state.startMinutes]
-  );
-  const dur: Duration | undefined = durations[selectedDuration];
-  const startLabel = toHHMM(state.startMinutes);
-  const pricePreview = usePricePreview({
-    courtId: state.courtId,
-    date: state.date,
-    startTime: startLabel,
-    endTime: dur ? toHHMM(state.startMinutes + dur.mins) : "",
-  });
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const contextId = useId();
+  const startTime = toHHMM(state.startMinutes);
+  const maxDuration = consecutiveMinutes(slots ?? [], startTime);
+  const duration = DURATION_OPTIONS[selectedDuration];
+  const endTime = duration <= maxDuration ? toHHMM(state.startMinutes + duration) : "";
+  const pricePreview = usePricePreview({ courtId: state.courtId, date: state.date, startTime, endTime });
   const quotedPrice = pricePreview.data?.totalCost;
+  const hasQuote = endTime && !pricePreview.isFetching && !pricePreview.isError && typeof quotedPrice === "number";
 
   useEffect(() => {
-    function handleMouseDown(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    }
-
-    function updatePosition() {
-      if (!ref.current || !state.anchorEl) return;
-      const rect = state.anchorEl.getBoundingClientRect();
-
-      const centerX = rect.left + rect.width / 2;
-      const lx = Math.max(115, Math.min(window.innerWidth - 115, centerX));
-      const ly = rect.top - 10;
-
-      ref.current.style.left = `${lx}px`;
-      ref.current.style.top = `${ly}px`;
-
-      const isOutOfView = rect.bottom < 60 || rect.top > window.innerHeight;
-      ref.current.style.visibility = isOutOfView ? "hidden" : "visible";
-    }
-
-    document.addEventListener("mousedown", handleMouseDown);
-    window.addEventListener("scroll", updatePosition, true);
-    window.addEventListener("resize", updatePosition);
-
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
     return () => {
-      document.removeEventListener("mousedown", handleMouseDown);
-      window.removeEventListener("scroll", updatePosition, true);
-      window.removeEventListener("resize", updatePosition);
+      dialog.close();
+      const focusTarget = state.anchorEl.isConnected ? state.anchorEl : focusFallback.current;
+      focusTarget?.focus({ preventScroll: true });
     };
-  }, [onClose, state.anchorEl]);
+  }, [state.anchorEl, focusFallback]);
+
+  const priceUnavailable = endTime && !pricePreview.isFetching && !hasQuote;
 
   return (
-    <div
-      ref={ref}
-      className="fixed z-[200] rounded-[14px] p-4 w-[210px] -translate-x-1/2 -translate-y-full"
-      style={{
-        background: "#1f2937",
-        boxShadow: "0 16px 48px rgba(0,0,0,0.32)",
-        left: state.x,
-        top: state.y,
-      }}
+    <dialog
+      ref={dialogRef}
+      className={styles.dialog}
+      data-dialog-state="open"
+      data-customer-slot-popup={customer ? "" : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={contextId}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
-      {/* Title */}
-      <p className="text-[13px] font-semibold text-white text-center">
-        {state.courtName}
-      </p>
-      {/* Time range */}
-      <p className="font-mono text-[11px] text-gray-400 text-center mt-0.5 mb-3">
-        {dur
-          ? `${startLabel} – ${toHHMM(state.startMinutes + dur.mins)} (${
-              dur.label
-            })`
-          : startLabel}
-      </p>
+      <div className={styles.dialogBody}>
+        <div className={styles.dialogHeader}>
+          <h2 id={titleId}>Chọn thời lượng</h2>
+          <Button type="button" variant="ghost" className={styles.close} aria-label="Đóng chọn thời lượng" onClick={onClose}>
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
+          </Button>
+        </div>
+        <p id={contextId} className={styles.selectionContext}>
+          <strong>{state.courtName}</strong>
+          <span>{formatDate(`${state.date}T00:00:00`)} · {endTime ? `${startTime}–${endTime}` : `Bắt đầu lúc ${startTime}`}</span>
+        </p>
 
-      {/* Duration list */}
-      <div className="flex flex-col gap-1 max-h-[190px] overflow-y-auto mb-3">
-        {durations.length === 0 && (
-          <p className="text-[12px] text-gray-400 text-center py-3">
-            Không đủ thời gian trống liên tiếp (tối thiểu 1 giờ)
+        <fieldset>
+          <legend>Thời lượng chơi</legend>
+          <div className={styles.durationOptions}>
+            {DURATION_OPTIONS.map((minutes, index) => (
+              <label key={minutes} className={styles.duration}>
+                <input
+                  type="radio"
+                  name={titleId}
+                  checked={selectedDuration === index && minutes <= maxDuration}
+                  disabled={availabilityError || minutes > maxDuration}
+                  onChange={() => onSelectDuration(index)}
+                />
+                <span>{minutes} phút</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {availabilityError ? (
+          <p role="alert" className={styles.quoteError} data-ui-motion={customer ? "notice" : undefined}>
+            Không thể cập nhật lịch sân. Hãy đóng hộp thoại và tải lại lịch.
           </p>
-        )}
-        {durations.map((d, i) => (
-          <button
-            key={d.mins}
-            onClick={() => onSelectDuration(i)}
-            className={cn(
-              "flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors duration-100 border-2",
-              i === selectedDuration
-                ? "border-emerald-500"
-                : "border-transparent"
-            )}
-            style={{
-              background: "#374151",
-            }}
-            onMouseEnter={(e) =>
-              ((e.currentTarget as HTMLElement).style.background = "#4b5563")
-            }
-            onMouseLeave={(e) =>
-              ((e.currentTarget as HTMLElement).style.background = "#374151")
-            }
-          >
-            <span className="text-[13px] font-medium text-gray-100">
-              {d.label}
-            </span>
-            <span
-              className="font-mono text-[11px] font-semibold text-gray-300 px-1.5 py-0.5 rounded-md"
-              style={{ background: "#4b5563" }}
+        ) : !endTime ? (
+          <p role="status" className={styles.unavailable} data-ui-motion={customer ? "notice" : undefined}>
+            {maxDuration < DURATION_OPTIONS[0]
+              ? "Khung giờ này không đủ 60 phút trống liên tiếp. Vui lòng chọn giờ khác."
+              : "Thời lượng này không còn trống. Vui lòng chọn thời lượng khác."}
+          </p>
+        ) : (
+          <div className={styles.quote}>
+            <div
+              className={styles.quoteAmount}
+              role="status"
+              aria-atomic="true"
+              data-quote-pending={customer && pricePreview.isFetching ? "" : undefined}
             >
-              {formatVnd(d.price)}
-            </span>
-          </button>
-        ))}
+              <span>Giá tạm tính</span>
+              <strong>{hasQuote ? formatCurrency(quotedPrice) : pricePreview.isFetching ? "Đang tải báo giá…" : "—"}</strong>
+            </div>
+            {priceUnavailable && (
+              <div className={styles.quoteError} data-ui-motion={customer ? "notice" : undefined}>
+                <p role="alert">Không tải được báo giá. Vui lòng thử lại.</p>
+                <Button type="button" variant="outline" onClick={() => void pricePreview.refetch()}>Tải lại báo giá</Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <Button type="button" fullWidth className={styles.reserve} disabled={!hasQuote || availabilityError} onClick={() => onReserve(duration)}>
+          Tiếp tục đặt sân
+        </Button>
       </div>
-
-      {/* Reserve button */}
-      <button
-        onClick={() => onReserve(dur?.mins ?? 0)}
-        disabled={!dur || pricePreview.isFetching || typeof quotedPrice !== "number"}
-        className="w-full py-2.5 rounded-[9px] text-[13px] font-semibold text-white transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
-        style={{ background: "#10b981" }}
-        onMouseEnter={(e) =>
-          ((e.currentTarget as HTMLElement).style.background = "#059669")
-        }
-        onMouseLeave={(e) =>
-          ((e.currentTarget as HTMLElement).style.background = "#10b981")
-        }
-      >
-        {pricePreview.isError
-          ? "Không tải được giá"
-          : `Đặt sân · ${dur
-              ? pricePreview.isFetching
-                ? "Đang tính..."
-                : typeof quotedPrice === "number"
-                  ? formatVnd(quotedPrice)
-                  : "Chưa có báo giá"
-              : "—"}`}
-      </button>
-
-      {/* Arrow */}
-      <div
-        className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0"
-        style={{
-          borderLeft: "9px solid transparent",
-          borderRight: "9px solid transparent",
-          borderTop: "9px solid #1f2937",
-        }}
-      />
-    </div>
+    </dialog>
   );
 }

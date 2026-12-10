@@ -550,6 +550,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AvatarDtoApiResponse"];
+                        "application/json": components["schemas"]["AvatarDtoApiResponse"];
+                        "text/json": components["schemas"]["AvatarDtoApiResponse"];
+                    };
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AvatarDtoApiResponse"];
+                        "application/json": components["schemas"]["AvatarDtoApiResponse"];
+                        "text/json": components["schemas"]["AvatarDtoApiResponse"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/register": {
         parameters: {
             query?: never;
@@ -2578,6 +2643,7 @@ export interface components {
         AccountDto: {
             /** Format: uuid */
             accountId?: string;
+            avatarUrl?: string | null;
             accountType?: components["schemas"]["AccountType"];
             status?: components["schemas"]["AccountStatus"];
             /** Format: date-time */
@@ -2667,6 +2733,17 @@ export interface components {
         AuditDtoPagedResultApiResponse: {
             success?: boolean;
             data?: components["schemas"]["AuditDtoPagedResult"];
+            message?: string | null;
+            errors?: {
+                [key: string]: string[];
+            } | null;
+        };
+        AvatarDto: {
+            avatarUrl?: string | null;
+        };
+        AvatarDtoApiResponse: {
+            success?: boolean;
+            data?: components["schemas"]["AvatarDto"];
             message?: string | null;
             errors?: {
                 [key: string]: string[];

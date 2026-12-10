@@ -1,0 +1,277 @@
+.history,
+.lookup {
+  box-sizing: content-box;
+  margin-inline: auto;
+  padding: 24px 16px 32px;
+}
+
+.history {
+  max-width: 960px;
+}
+
+.lookup {
+  max-width: 560px;
+}
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.pageHeader h1 {
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+}
+
+.pageHeader p {
+  margin-top: 4px;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.historyHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.historyHeader p {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
+.surface {
+  background: white;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.toolbar input:not(:disabled, :focus, [aria-invalid="true"]),
+.lookup input:not(:disabled, :focus, [aria-invalid="true"]) {
+  border-color: color-mix(in srgb, var(--color-border-input) 40%, var(--color-text-muted));
+}
+
+.textLink:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-brand-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 16px;
+  transition-property: background-color, border-color;
+  transition-duration: var(--motion-feedback);
+  transition-timing-function: var(--motion-standard);
+}
+
+@media (hover: hover) {
+  .record:hover {
+    background-color: var(--color-surface-bg);
+  }
+}
+
+.record:focus-within {
+  border-color: var(--color-border-input);
+}
+
+.record:has(button:enabled:active) {
+  border-color: var(--color-border-focus);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+
+.fields dt {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+
+.fields dd {
+  margin-top: 2px;
+  color: var(--color-text-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.datePicker [data-placement] {
+  max-width: 100%;
+}
+
+.courtSelect [role="option"] > :first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.overlay {
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 560px);
+  max-height: min(100%, calc(100dvh - 24px));
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.panelHeader h2 {
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.625rem;
+}
+
+.panelBody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+
+.textLink,
+.courtSelect [role="option"] {
+  transition:
+    background-color var(--motion-feedback) var(--motion-standard),
+    border-color var(--motion-feedback) var(--motion-standard),
+    color var(--motion-feedback) var(--motion-standard),
+    filter var(--motion-feedback) var(--motion-standard);
+}
+
+:is(.lookup, .toolbar) :global([data-ui-input]):not(:disabled),
+.panelBody :is(input, select, textarea, button[aria-haspopup="listbox"]):not(:disabled) {
+  transition-property: background-color, border-color, box-shadow, color, accent-color;
+  transition-duration: var(--motion-feedback);
+  transition-timing-function: var(--motion-standard);
+}
+
+@media (hover: hover) {
+  .textLink:hover {
+    color: var(--color-text-ink);
+  }
+}
+
+.textLink:active,
+.datePicker button:not(:disabled):active,
+.courtSelect [role="option"]:not([aria-disabled="true"]):active {
+  filter: brightness(0.9);
+}
+
+.datePicker > button > span:last-child {
+  transition: rotate var(--motion-feedback) var(--motion-standard);
+}
+
+.refreshing {
+  outline: 1px solid var(--color-border-input);
+  outline-offset: 2px;
+  border-radius: 12px;
+  animation: refreshOutline var(--motion-feedback) var(--motion-arrive);
+}
+
+.panelBody p[role="status"],
+.monthLabel {
+  animation: feedbackEnter var(--motion-action) var(--motion-arrive);
+}
+
+.datePicker [data-placement] {
+  animation: calendarEnter var(--motion-action) var(--motion-arrive);
+}
+
+@keyframes feedbackEnter {
+  from { opacity: 0.9; }
+  to { opacity: 1; }
+}
+
+@keyframes calendarEnter {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
+}
+
+@keyframes refreshOutline {
+  from { outline-color: transparent; }
+  to { outline-color: var(--color-border-input); }
+}
+
+@media (min-width: 640px) {
+  .history,
+  .lookup {
+    padding: 28px 24px 36px;
+  }
+
+  .record {
+    padding-inline: 20px;
+  }
+
+  .recordFields {
+    grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .panelHeader {
+    padding-inline: 20px 12px;
+  }
+
+  .panelBody {
+    padding: 16px 20px 20px;
+  }
+}
+
+@media (max-width: 639px) {
+  .history {
+    padding-top: 18px;
+  }
+
+  .historyHeader h1 {
+    font-size: 1.375rem;
+  }
+}
+
+@media (min-width: 850px) {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 256px);
+  }
+}

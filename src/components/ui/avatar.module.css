@@ -1,0 +1,23 @@
+.avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.avatar img {
+  object-fit: cover;
+  opacity: 0;
+}
+
+.avatar img[data-loaded] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .avatar :where(img) {
+    transition: opacity var(--motion-action) var(--motion-arrive);
+  }
+}

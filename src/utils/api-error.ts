@@ -89,6 +89,9 @@ const MESSAGE_TRANSLATIONS: Record<string, string> = {
     "Tài khoản đang chờ kích hoạt nên không thể khóa hoặc mở khóa.",
   "profile not found": "Không tìm thấy hồ sơ.",
   "account not found": "Không tìm thấy tài khoản.",
+  "choose a valid jpg, jpeg, png or webp image": "Vui lòng chọn ảnh JPG, JPEG, PNG hoặc WebP hợp lệ.",
+  "avatar must be between 1 byte and 2 mb": "Ảnh đại diện phải có dung lượng lớn hơn 0 và tối đa 2 MB.",
+  "avatar must not exceed 24 megapixels": "Ảnh đại diện không được vượt quá 24 megapixel.",
   "customer not found": "Không tìm thấy khách hàng.",
   "employee not found": "Không tìm thấy nhân viên.",
   "employee profile is missing for this account":

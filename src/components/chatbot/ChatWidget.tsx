@@ -1,69 +1,141 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-
+import { createPortal } from "react-dom";
+import { MessageCircle } from "lucide-react";
 import { ChatPanel } from "@/components/chatbot/ChatPanel";
-
 import { useChat } from "@/hooks/useChat";
 import { useAuthStore } from "@/stores/auth.store";
+import type { ChatMessage } from "@/types";
+import styles from "./chat.module.css";
 
-export function ChatWidget() {
+const PANEL_ID = "shuttlevn-assistant";
+
+interface ChatThread {
+  messages: ChatMessage[];
+  isStreaming: boolean;
+  toolLabel: string | null;
+}
+
+export function ChatWidget({ onOpen }: { onOpen: () => void }) {
   const user = useAuthStore((state) => state.user);
   const isLoading = useAuthStore((state) => state.isLoading);
-  const [isOpen, setIsOpen] = useState(false);
-  const launcherRef = useRef<HTMLButtonElement>(null);
-  const { messages, isStreaming, toolLabel, send, retry, reset } = useChat();
 
-  const accountId = user?.accountId ?? null;
-  const canUseAssistant = !isLoading && (!user || user.role === "Customer");
+  if (isLoading || (user && user.role !== "Customer")) return null;
+
+  // Remount together with the composer when the authenticated identity changes.
+  return <ChatSession key={user?.accountId ?? "guest"} onOpen={onOpen} />;
+}
+
+function ChatSession({ onOpen }: { onOpen: () => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
+  const [panelVersion, setPanelVersion] = useState(0);
+  const [closingThread, setClosingThread] = useState<ChatThread | null>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const { messages, isStreaming, toolLabel, send, retry, reset } = useChat();
+  const thread = closingThread ?? { messages, isStreaming, toolLabel };
 
   useEffect(() => {
-    reset();
-  }, [accountId, reset]);
+    if (!closingThread) return;
 
-  const handleToggle = () => setIsOpen((value) => !value);
+    const panel = document.getElementById(PANEL_ID);
+    const animations = panel?.getAnimations?.() ?? [];
+    let cancelled = false;
 
-  const handleMinimize = () => {
+    void Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+      if (!cancelled) {
+        setClosingThread((current) => current === closingThread ? null : current);
+      }
+    });
+    return () => { cancelled = true; };
+  }, [closingThread]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let frame = 0;
+
+    function checkTabFocus(event: KeyboardEvent) {
+      if (event.key !== "Tab" || event.defaultPrevented) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const panel = document.getElementById(PANEL_ID);
+        const target = document.activeElement;
+        if (!panel || !target || panel.contains(target) || target === document.body) return;
+
+        const bounds = panel.getBoundingClientRect();
+        const focus = target.getBoundingClientRect();
+        const covered = focus.width > 0 && focus.height > 0 && focus.left >= bounds.left &&
+          focus.right <= bounds.right && focus.top >= bounds.top && focus.bottom <= bounds.bottom;
+        if (covered && panel.contains(document.elementFromPoint(
+          focus.left + focus.width / 2, focus.top + focus.height / 2,
+        ))) setIsOpen(false);
+      });
+    }
+
+    document.addEventListener("keydown", checkTabFocus);
+    return () => {
+      document.removeEventListener("keydown", checkTabFocus);
+      cancelAnimationFrame(frame);
+    };
+  }, [isOpen]);
+
+  function minimize() {
     setIsOpen(false);
-    launcherRef.current?.focus();
-  };
+    launcher.current?.focus({ preventScroll: true });
+  }
 
-  const handleClose = () => {
+  function close() {
+    // Reset the live session immediately while the outgoing panel finishes fading.
+    setClosingThread({ messages, isStreaming, toolLabel });
     reset();
-    setIsOpen(false);
-  };
+    setHasOpened(false);
+    minimize();
+  }
 
-  if (!canUseAssistant) return null;
+  function toggle() {
+    if (isOpen) {
+      minimize();
+      return;
+    }
+
+    onOpen();
+    if (!hasOpened) setPanelVersion((version) => version + 1);
+    setClosingThread(null);
+    setHasOpened(true);
+    setIsOpen(true);
+  }
 
   return (
     <>
       <button
-        ref={launcherRef}
+        ref={launcher}
         type="button"
-        onClick={handleToggle}
-        aria-label={isOpen ? "Thu nhỏ trợ lý AI" : "Mở trợ lý AI"}
+        onClick={toggle}
+        aria-label={isOpen ? "Thu gọn trợ lý AI" : "Mở trợ lý AI"}
         aria-expanded={isOpen}
-        className="fixed bottom-16 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg hover:bg-emerald-600"
+        aria-controls={hasOpened ? PANEL_ID : undefined}
+        aria-haspopup="dialog"
+        className={styles.launcher}
       >
-        <span
-          className="material-symbols-outlined text-[28px]"
-          aria-hidden="true"
-        >
-          smart_toy
-        </span>
+        <MessageCircle size={20} aria-hidden="true" className={styles.launcherIcon} />
+        <span>Trợ lý AI</span>
       </button>
-      {isOpen && (
+      {(hasOpened || closingThread) && createPortal(
         <ChatPanel
-          messages={messages}
-          isStreaming={isStreaming}
-          toolLabel={toolLabel}
+          key={panelVersion}
+          id={PANEL_ID}
+          open={isOpen}
+          messages={thread.messages}
+          isStreaming={thread.isStreaming}
+          toolLabel={thread.toolLabel}
           onSend={send}
           onRetry={retry}
-          onMinimize={handleMinimize}
-          onClose={handleClose}
-        />
+          onMinimize={minimize}
+          onClose={close}
+        />,
+        document.body,
       )}
     </>
   );
 }
-

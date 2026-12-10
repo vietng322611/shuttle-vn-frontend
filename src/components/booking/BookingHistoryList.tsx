@@ -1,62 +1,192 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useAllMyBookings, useBooking, useBookingInvoice, useCancelBooking } from "@/hooks/useBooking";
-import { BookingListToolbar } from "./BookingListToolBar";
-import { BookingCard } from "./BookingCard";
-import { RescheduleBookingModal } from "./RescheduleBookingModal";
-import { formatCurrency, getErrorMessage } from "@/utils";
+import Link from "next/link";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import type { BookingStatus, BookingDetail } from "@/types";
+import { Button, buttonVariants } from "@/components/ui/Button";
+import { useAllMyBookings, useCancelBooking } from "@/hooks/useBooking";
+import { canRescheduleBooking, cn, getErrorMessage } from "@/utils";
+import type { BookingDetail } from "@/types";
+import { BookingListToolbar, type BookingFilter } from "./BookingListToolBar";
+import { BookingCard, type CustomerBookingAction } from "./BookingCard";
+import { BookingTime, formatBookingDate } from "./CustomerBookingFacts";
+import { CustomerBookingDialog } from "./CustomerBookingDialog";
+import { CustomerBookingDocument } from "./CustomerBookingDocument";
+import { RescheduleBookingModal } from "./RescheduleBookingModal";
+import styles from "./customer-booking.module.css";
 
-type TabValue = "all" | BookingStatus;
 const PAGE_SIZE = 10;
 
 export function BookingHistoryList() {
-  const [activeTab, setActiveTab] = useState<TabValue>("all");
+  const [activeTab, setActiveTab] = useState<BookingFilter>("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState("");
-  const [showInvoice, setShowInvoice] = useState(false);
-  const [rescheduleBooking, setRescheduleBooking] = useState<BookingDetail | null>(null);
-  const { data: bookings = [], isLoading, isError, error } = useAllMyBookings();
+  const [selection, setSelection] = useState<{ action: CustomerBookingAction; booking: BookingDetail } | null>(null);
+  const [cancelError, setCancelError] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const cancelling = useRef(false);
+  const { data: bookings = [], isPending, isFetching, isError, error, refetch } = useAllMyBookings();
   const cancel = useCancelBooking();
-  const { data: detail, isLoading: detailLoading } = useBooking(selectedId);
-  const { data: invoice, isLoading: invoiceLoading, isError: invoiceError } = useBookingInvoice(selectedId, showInvoice);
 
-  const filtered: BookingDetail[] = useMemo(() => bookings.filter((booking) =>
+  const filtered = useMemo(() => bookings.filter((booking) =>
     (activeTab === "all" || booking.status === activeTab) &&
     booking.bookingCode.toLowerCase().includes(search.toLowerCase())
   ), [bookings, activeTab, search]);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageBookings = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const currentPage = Math.min(page, totalPages);
+  const pageBookings = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const isRefreshing = isFetching && !isPending && !isError && pageBookings.length > 0;
 
-  async function handleCancel(id: string) {
-    if (!window.confirm("Xác nhận hủy đặt sân này?")) return;
+  function open(action: CustomerBookingAction, booking: BookingDetail, trigger: HTMLButtonElement) {
+    opener.current = trigger;
+    setCancelError("");
+    setSelection({ action, booking });
+  }
+
+  const restoreFocus = useCallback(() => {
+    const trigger = opener.current;
+    const fallback = heading.current;
+    // An action can disappear when a mutation refreshes the current filter.
+    requestAnimationFrame(() => {
+      if (trigger?.isConnected && !trigger.matches(":disabled")) {
+        trigger.focus({ preventScroll: true });
+      } else {
+        fallback?.focus();
+      }
+    });
+  }, []);
+
+  function close() {
+    if (!cancelling.current) setSelection(null);
+  }
+
+  async function confirmCancellation() {
+    if (cancelling.current || selection?.action !== "cancel") return;
+    const booking = bookings.find((item) => item.bookingId === selection.booking.bookingId);
+    if (!booking || !canRescheduleBooking(booking)) {
+      setCancelError("Đơn không còn đủ điều kiện hủy. Vui lòng kiểm tra lại lịch sử đặt sân.");
+      return;
+    }
+
+    cancelling.current = true;
+    setCancelError("");
     try {
-      const booking = bookings.find((item) => item.bookingId === id);
       await cancel.mutateAsync({
-        id,
-        payload: { reason: "Khách yêu cầu hủy trên website", expectedState: booking?.expectedState },
+        id: booking.bookingId,
+        payload: { reason: "Khách yêu cầu hủy trên website", expectedState: booking.expectedState },
         idempotencyKey: crypto.randomUUID(),
       });
       toast.success("Đã hủy đặt sân.");
-    } catch (error) {
-      toast.error(getErrorMessage(error));
+      setSelection(null);
+    } catch (cause) {
+      const message = getErrorMessage(cause);
+      setCancelError(message);
+      toast.error(message);
+    } finally {
+      cancelling.current = false;
     }
   }
 
-  return <div className="flex flex-col gap-5">
-    <BookingListToolbar activeTab={activeTab} onTabChange={(tab) => { setActiveTab(tab); setPage(1); }} search={search} onSearchChange={(value) => { setSearch(value); setPage(1); }} />
-    <div className="flex flex-col gap-2.5">
-      {isLoading && <div className="py-12 text-center text-sm text-gray-400">Đang tải lịch sử đặt sân...</div>}
-      {isError && <div role="alert" className="py-12 text-center text-sm text-red-500">{getErrorMessage(error)}</div>}
-      {!isLoading && !isError && filtered.length === 0 && <div className="px-6 py-12 text-center text-gray-400">Không tìm thấy đơn đặt sân nào</div>}
-      {pageBookings.map((booking) => <BookingCard key={booking.bookingId} booking={booking} onViewDetail={setSelectedId} onCancel={handleCancel} onReschedule={setRescheduleBooking} onViewInvoice={(id) => { setSelectedId(id); setShowInvoice(true); }} />)}
+  return (
+    <div className={styles.history}>
+      <header className={cn(styles.pageHeader, styles.historyHeader)}>
+        <h1 ref={heading} tabIndex={-1}>Lịch sử đặt sân</h1>
+        <Link
+          href="/courts"
+          data-ui-button=""
+          className={buttonVariants()}
+        >
+          Đặt sân
+        </Link>
+        <p>Quản lý các lượt đặt sân của bạn.</p>
+      </header>
+
+      <BookingListToolbar
+        activeTab={activeTab}
+        onTabChange={(tab) => { setActiveTab(tab); setPage(1); }}
+        search={search}
+        onSearchChange={(value) => { setSearch(value); setPage(1); }}
+      />
+
+      {isRefreshing && <p role="status" className="sr-only">Đang cập nhật lịch sử đặt sân…</p>}
+      <div className={cn("mt-4 space-y-3", isRefreshing && styles.refreshing)}>
+        {isPending && (
+          <div role="status" className={cn(styles.surface, "space-y-3 p-5 text-sm text-ink-secondary")}>
+            <p>Đang tải lịch sử đặt sân…</p>
+            <div aria-hidden="true" className="h-3 w-1/3 animate-pulse rounded bg-surface-soft" />
+            <div aria-hidden="true" className="h-3 w-2/3 animate-pulse rounded bg-surface-soft" />
+          </div>
+        )}
+        {isError && (
+          <div className={cn(styles.surface, "space-y-2 p-5")} data-ui-motion="notice">
+            <div role="alert">
+              <h2 className="text-base font-semibold">Không tải được lịch sử đặt sân</h2>
+              <p className="text-sm text-ink-secondary">{getErrorMessage(error)}</p>
+            </div>
+            <Button type="button" variant="outline" disabled={isFetching} onClick={() => { void refetch(); }}>
+              {isFetching ? "Đang tải…" : "Thử lại"}
+            </Button>
+          </div>
+        )}
+        {!isPending && !isError && filtered.length === 0 && (
+          <div role="status" className={cn(styles.surface, "p-5")} data-ui-motion="notice">
+            <h2 className="text-base font-semibold">
+              {bookings.length === 0 ? "Bạn chưa có lượt đặt sân nào" : "Không có đơn phù hợp"}
+            </h2>
+            <p className="mt-1 text-sm text-ink-secondary">
+              {bookings.length === 0
+                ? "Các lượt đặt sân của bạn sẽ xuất hiện tại đây."
+                : "Hãy kiểm tra mã đặt sân hoặc chọn trạng thái khác."}
+            </p>
+          </div>
+        )}
+        {pageBookings.map((booking) => (
+          <BookingCard key={booking.bookingId} booking={booking} onAction={open} />
+        ))}
+      </div>
+
+      {totalPages > 1 && (
+        <nav aria-label="Phân trang lịch sử" className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm tabular-nums">
+          <Button type="button" variant="outline" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>
+            Trang trước
+          </Button>
+          <span role="status" className="px-1 text-ink-secondary">Trang {currentPage}/{totalPages}</span>
+          <Button type="button" variant="outline" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>
+            Trang sau
+          </Button>
+        </nav>
+      )}
+
+      <p className="mt-4 text-sm text-ink-secondary">
+        Bạn có thể đổi lịch hoặc hủy đơn chưa thanh toán trước giờ chơi ít nhất 1 giờ. Với đơn đã thanh toán, vui lòng liên hệ nhân viên.
+      </p>
+
+      {(selection?.action === "detail" || selection?.action === "invoice") && (
+        <CustomerBookingDocument booking={selection.booking} mode={selection.action} onClose={close} restoreFocus={restoreFocus} />
+      )}
+      {selection?.action === "cancel" && (
+        <CustomerBookingDialog title="Hủy đặt sân?" onClose={close} busy={cancel.isPending} initialFocus="[data-keep-booking]" restoreFocus={restoreFocus}>
+          <div className="space-y-3 text-sm">
+            <div className="rounded-lg bg-surface-soft p-3">
+              <p className="font-semibold">{selection.booking.bookingCode} · {selection.booking.courtName}</p>
+              <p className="mt-1 text-ink-secondary">{formatBookingDate(selection.booking.date)} · <BookingTime booking={selection.booking} /></p>
+            </div>
+            <p className="text-ink-secondary">Sau khi hủy, khung giờ này sẽ không còn được giữ cho bạn.</p>
+            {cancelError && <p role="alert" className="text-status-danger" data-ui-motion="notice">{cancelError}</p>}
+            {cancel.isPending && <p role="status" className="text-ink-secondary">Đang gửi yêu cầu hủy…</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="outline" data-keep-booking="" onClick={close} disabled={cancel.isPending}>Giữ đơn</Button>
+              <Button type="button" variant="danger" loading={cancel.isPending} onClick={() => { void confirmCancellation(); }}>
+                {cancel.isPending ? "Đang hủy…" : "Xác nhận hủy"}
+              </Button>
+            </div>
+          </div>
+        </CustomerBookingDialog>
+      )}
+      {selection?.action === "reschedule" && (
+        <RescheduleBookingModal booking={selection.booking} onClose={close} variant="customer" restoreFocus={restoreFocus} />
+      )}
     </div>
-    {totalPages > 1 && <nav aria-label="Phân trang lịch sử" className="flex items-center justify-center gap-4 text-sm"><button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded border px-3 py-2 disabled:opacity-40">Trang trước</button><span>Trang {page} / {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(page + 1)} className="rounded border px-3 py-2 disabled:opacity-40">Trang sau</button></nav>}
-    {rescheduleBooking && <RescheduleBookingModal booking={rescheduleBooking} onClose={() => setRescheduleBooking(null)} />}
-    <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800">Đơn chưa thanh toán có thể đổi lịch hoặc hủy trước giờ bắt đầu ít nhất 1 tiếng. Đơn đã thanh toán cần liên hệ nhân viên.</p>
-    {(selectedId || showInvoice) && <div role="presentation" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={() => { setSelectedId(""); setShowInvoice(false); }}><section role="dialog" aria-modal="true" aria-label={showInvoice ? "Hóa đơn" : "Chi tiết đặt sân"} className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl" onClick={(event) => event.stopPropagation()}><button aria-label="Đóng" className="float-right text-xl" onClick={() => { setSelectedId(""); setShowInvoice(false); }}>×</button>{showInvoice ? <><h2 className="mb-4 text-xl font-semibold">Hóa đơn</h2>{invoiceLoading ? <p>Đang tải hóa đơn...</p> : invoiceError || !invoice ? <p role="alert" className="text-sm text-red-600">{invoiceError ? getErrorMessage(invoiceError) : "Không tìm thấy hóa đơn của đơn đặt sân này."}</p> : <dl className="grid grid-cols-2 gap-3 text-sm"><dt>Mã hóa đơn</dt><dd>{invoice.invoiceCode ?? "—"}</dd><dt>Trạng thái</dt><dd>{invoice.status ?? "—"}</dd><dt>Tổng tiền</dt><dd>{formatCurrency(invoice.totalCost ?? 0)}</dd><dt>Phương thức</dt><dd>{invoice.paymentMethod ?? "—"}</dd><dt>Ngày lập</dt><dd>{invoice.issuedAt ? new Date(invoice.issuedAt).toLocaleString("vi-VN") : "—"}</dd><dt>Ngày thanh toán</dt><dd>{invoice.paidAt ? new Date(invoice.paidAt).toLocaleString("vi-VN") : "—"}</dd></dl>}</> : <><h2 className="mb-4 text-xl font-semibold">Chi tiết đặt sân</h2>{detailLoading || !detail ? <p>Đang tải thông tin...</p> : <dl className="grid grid-cols-2 gap-3 text-sm"><dt>Mã đặt sân</dt><dd>{detail.bookingCode}</dd><dt>Sân</dt><dd>{detail.courtName}</dd><dt>Ngày</dt><dd>{detail.date}</dd><dt>Giờ</dt><dd>{detail.startTime} – {detail.endTime}</dd><dt>Trạng thái</dt><dd>{detail.status}</dd><dt>Thanh toán</dt><dd>{detail.paymentStatus ?? "Chưa có hóa đơn"}</dd><dt>Tổng tiền</dt><dd>{formatCurrency(detail.totalCost)}</dd></dl>}</>}</section></div>}
-  </div>;
+  );
 }

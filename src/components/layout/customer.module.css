@@ -1,0 +1,482 @@
+.shell {
+  --customer-gutter: 1rem;
+  --customer-header-height: 4rem;
+  --customer-control-height: 2.75rem;
+  --customer-control-radius: var(--radius-md);
+  --customer-panel-radius: var(--radius-lg);
+  --customer-motion-feedback: var(--motion-feedback);
+  --customer-motion-action: var(--motion-action);
+  --customer-motion-standard: var(--motion-standard);
+  --customer-motion-arrive: var(--motion-arrive);
+
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: var(--color-surface-bg);
+}
+
+.container {
+  width: 100%;
+  max-width: 90rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding-inline: var(--customer-gutter);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  scroll-margin-top: var(--customer-header-height);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  container: customer-header / inline-size;
+  background: #1A1F2E;
+  color: var(--color-text-inverse);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.headerRow {
+  display: flex;
+  min-height: var(--customer-header-height);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.brand {
+  flex: none;
+  gap: 0.625rem;
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.625rem;
+}
+
+.headerActions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+.control {
+  display: inline-flex;
+  min-height: var(--customer-control-height);
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--customer-control-radius);
+  padding-inline: 0.75rem;
+  cursor: pointer;
+}
+
+.control:focus-visible,
+.footer a:focus-visible,
+.skipLink:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.headerRow :is(.brand, .headerLink, .login):focus-visible {
+  outline-color: var(--color-text-inverse);
+}
+
+.headerRow .brand {
+  padding-inline: 0;
+}
+
+.skipLink {
+  position: absolute;
+  z-index: 51;
+  top: 0.5rem;
+  inset-inline-start: var(--customer-gutter);
+  padding: 0.75rem 1rem;
+  border-radius: var(--customer-control-radius);
+  background: var(--color-surface-card);
+  font-weight: 600;
+}
+
+.skipLink:not(:focus) {
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.desktopNav {
+  display: none;
+}
+
+.headerLink {
+  white-space: nowrap;
+}
+
+.headerLink[aria-expanded="true"],
+.headerLink[data-current] {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.headerLink[aria-current],
+.headerLink[data-current] {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+
+.login {
+  flex: none;
+  background: var(--color-brand-strong);
+  padding-inline: 0.875rem;
+  color: var(--color-text-inverse);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mobileToggle {
+  flex: none;
+  width: var(--customer-control-height);
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.4);
+}
+
+.mobileNav {
+  border-bottom: 1px solid var(--color-border-line);
+  background: var(--color-surface-card);
+  color: var(--color-text-ink);
+}
+
+.mobileNav .container {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 0.75rem;
+}
+
+.surfaceLink {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 0.625rem;
+  text-align: start;
+}
+
+.surfaceLink[aria-current] {
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+  font-weight: 600;
+}
+
+.account {
+  position: relative;
+  min-width: 0;
+}
+
+.accountTrigger {
+  width: 100%;
+  gap: 0.375rem;
+  padding-inline: 0.5rem;
+  font-weight: 600;
+}
+
+.accountTrigger svg {
+  flex: none;
+}
+
+.accountName {
+  display: none;
+  max-width: 8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accountAvatar {
+  width: 2rem;
+  height: 2rem;
+  background: var(--color-brand-subtle);
+  color: var(--color-brand-strong);
+  font-size: 0.75rem;
+}
+
+.accountPanel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  inset-inline-end: 0;
+  width: 14rem;
+  border: 1px solid var(--color-border-line);
+  border-radius: var(--customer-panel-radius);
+  padding: 0.375rem;
+  background: var(--color-surface-card);
+  color: var(--color-text-ink);
+  transform-origin: top right;
+}
+
+.accountPanel:not([data-open]),
+.mobileNav:not([data-open]) {
+  display: none;
+  interactivity: inert;
+  pointer-events: none;
+}
+
+.accountPanel a + a {
+  margin-top: 0.25rem;
+}
+
+.logoutRow {
+  margin-top: 0.375rem;
+  padding-top: 0.375rem;
+  border-top: 1px solid var(--color-border-line);
+}
+
+.logout {
+  color: var(--color-status-danger);
+}
+
+.logout:disabled {
+  cursor: not-allowed;
+  color: var(--color-text-muted);
+}
+
+.footer {
+  border-top: 1px solid var(--color-border-line);
+  background: var(--color-surface-card);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.footerRow {
+  display: flex;
+  min-height: 4rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1.5rem;
+  padding-block: 0.5rem;
+}
+
+.footerDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+}
+
+.footerHotline {
+  min-height: 2.75rem;
+  border-radius: var(--customer-control-radius);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@container customer-header (max-width: 22rem) {
+  .headerActions {
+    gap: 4px;
+  }
+
+  .login {
+    padding-inline: 10px;
+  }
+}
+
+@container customer-header (min-width: 30rem) {
+  .accountName {
+    display: block;
+  }
+}
+
+@media (min-width: 48rem) {
+  .shell {
+    --customer-gutter: 1.5rem;
+  }
+}
+
+@container customer-header (min-width: 48rem) {
+  .brand {
+    margin-inline-end: clamp(0.5rem, calc((100vw - 48rem) / 7), 7rem);
+  }
+
+  .desktopNav {
+    display: flex;
+  }
+
+  .mobileToggle,
+  .mobileNav {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) {
+  .shell {
+    --customer-gutter: 2.5rem;
+  }
+}
+
+@container customer-header (min-width: 64rem) {
+  .desktopNav,
+  .headerActions {
+    gap: 1rem;
+  }
+
+  .accountName {
+    max-width: 13rem;
+  }
+}
+
+.shell :is(.control, .footer a) {
+  transition-property: background-color, color, text-decoration-color, transform;
+  transition-duration: var(--customer-motion-feedback);
+  transition-timing-function: var(--customer-motion-standard);
+}
+
+.desktopNav .headerLink {
+  text-decoration: underline transparent;
+  text-underline-offset: 0.35em;
+}
+
+.desktopNav .headerLink[aria-current] {
+  text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .headerLink:hover {
+    background: rgb(255 255 255 / 0.12);
+  }
+
+  .login:hover {
+    background: var(--color-brand-active);
+  }
+
+  .surfaceLink:not(:disabled, [aria-current]):hover {
+    background: var(--color-surface-soft);
+  }
+
+  .logout:not(:disabled):hover {
+    background: var(--color-status-danger-bg);
+  }
+
+  .footer a:hover {
+    color: var(--color-brand-strong);
+  }
+}
+
+.brand:active {
+  color: var(--color-brand-subtle);
+}
+
+.footer a:active {
+  color: var(--color-brand-active);
+}
+
+.headerLink:active {
+  background: rgb(255 255 255 / 0.2);
+}
+
+.login:active {
+  background: var(--color-brand-active);
+  color: var(--color-brand-subtle);
+}
+
+.surfaceLink:not(:disabled):active {
+  background: var(--color-brand-subtle);
+}
+
+.logout:not(:disabled):active {
+  background: var(--color-status-danger-bg);
+  color: var(--color-text-ink);
+}
+
+.shell .control:is(:disabled, [aria-disabled="true"]) {
+  transition: none;
+}
+
+.accountChevron {
+  transition: rotate var(--customer-motion-action) var(--customer-motion-standard);
+}
+
+.accountTrigger[aria-expanded="true"] .accountChevron {
+  rotate: 180deg;
+}
+
+.control:not(:disabled, [aria-disabled="true"]):active {
+  transform: scale(0.98);
+}
+
+.accountPanel[data-open] {
+  transition: opacity 350ms var(--motion-spring-account),
+    transform 350ms var(--motion-spring-account);
+}
+
+.mobileNav[data-open] {
+  transition: opacity 460ms var(--motion-spring-drawer),
+    transform 460ms var(--motion-spring-drawer);
+}
+
+@starting-style {
+  .accountPanel[data-open] {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.92);
+  }
+
+  .mobileNav[data-open] {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/* Only keep a closing panel visible when its contents can become inert immediately. */
+@supports (interactivity: inert) {
+  .accountPanel:not([data-open]) {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.98);
+    transition: opacity 120ms var(--motion-leave),
+      transform 120ms var(--motion-leave), display 120ms allow-discrete;
+  }
+
+  .mobileNav:not([data-open]) {
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 230ms var(--motion-leave),
+      transform 230ms var(--motion-leave), display 230ms allow-discrete;
+  }
+}
+
+.main :global([data-ui-input]),
+.main button[aria-haspopup="listbox"] {
+  /* Focus rings use box-shadow and should render on the first frame. */
+  transition: background-color var(--customer-motion-feedback) var(--customer-motion-standard),
+    border-color var(--customer-motion-feedback) var(--customer-motion-standard),
+    color var(--customer-motion-feedback) var(--customer-motion-standard);
+}
+
+.main button[aria-haspopup="listbox"]:not(:disabled):active {
+  background: var(--color-surface-soft);
+}
+
+.main button[aria-haspopup="listbox"] > span[aria-hidden="true"] {
+  transition: rotate var(--customer-motion-action) var(--customer-motion-standard);
+}
+
+.main :is(:global([data-ui-button]), :global([data-ui-input]), button[aria-haspopup="listbox"]):disabled,
+.main :global([data-ui-button]):is([aria-disabled="true"], :focus-visible) {
+  transition: none;
+}
+
+.main :global([data-ui-motion="popover"]):not(:focus-within) {
+  animation: disclosureIn var(--customer-motion-action) var(--customer-motion-arrive);
+}
+
+/* Select inherits a longer global popover animation. Suppress it on keyboard entry. */
+.main :global([data-ui-motion="popover"]):focus-within {
+  animation: none;
+}
+
+@keyframes disclosureIn {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}

@@ -1,67 +1,45 @@
 "use client";
 
-import { cn } from "@/utils";
+import { Input } from "@/components/ui/Input";
+import { SegmentedButton, SegmentedControl } from "@/components/ui/SegmentedControl";
+import { BOOKING_STATUS_LABEL } from "@/config/app";
 import type { BookingStatus } from "@/types";
+import styles from "./customer-booking.module.css";
 
-type TabValue = "all" | BookingStatus;
-
-interface Tab {
-  value: TabValue;
-  label: string;
-}
-
-const TABS: Tab[] = [
-  { value: "all", label: "Tất cả" },
-  { value: "Pending", label: "Chờ xác nhận" },
-  { value: "Confirmed", label: "Đã xác nhận" },
-  { value: "Completed", label: "Hoàn thành" },
-  { value: "Cancelled", label: "Đã hủy" },
-];
+export type BookingFilter = "all" | BookingStatus;
+const FILTERS: BookingFilter[] = ["all", "Pending", "Confirmed", "Completed", "Cancelled"];
 
 interface BookingListToolbarProps {
-  activeTab: TabValue;
-  onTabChange: (tab: TabValue) => void;
+  activeTab: BookingFilter;
+  onTabChange: (tab: BookingFilter) => void;
   search: string;
   onSearchChange: (value: string) => void;
 }
 
-export function BookingListToolbar({
-  activeTab,
-  onTabChange,
-  search,
-  onSearchChange,
-}: BookingListToolbarProps) {
+export function BookingListToolbar({ activeTab, onTabChange, search, onSearchChange }: BookingListToolbarProps) {
   return (
-    <div className="flex items-center justify-between gap-3 flex-wrap">
-      {/* Tabs */}
-      <div className="flex gap-0.5 bg-slate-100 rounded-[9px] p-[3px]">
-        {TABS.map((tab) => (
-          <button
-            key={tab.value}
-            onClick={() => onTabChange(tab.value)}
-            className={cn(
-              "px-[15px] py-[7px] text-xs font-mono font-medium rounded-[7px] transition-all duration-150 whitespace-nowrap",
-              activeTab === tab.value
-                ? "bg-white text-gray-900 shadow-[0_1px_3px_rgba(0,0,0,0.1)]"
-                : "text-slate-500 hover:text-gray-700"
-            )}
+    <div className={styles.toolbar}>
+      <SegmentedControl aria-label="Lọc theo trạng thái đặt sân">
+        {FILTERS.map((status) => (
+          <SegmentedButton
+            key={status}
+            aria-pressed={activeTab === status}
+            onClick={() => onTabChange(status)}
           >
-            {tab.label}
-          </button>
+            {status === "all" ? "Tất cả" : BOOKING_STATUS_LABEL[status]}
+          </SegmentedButton>
         ))}
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <span className="material-symbols-outlined text-[16px] text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
-          search
-        </span>
-        <input
-          type="text"
+      </SegmentedControl>
+      <div role="search">
+        <label htmlFor="booking-history-search" className="sr-only">Tìm theo mã đặt sân</label>
+        <Input
+          id="booking-history-search"
+          type="search"
           value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Tìm theo mã đặt sân..."
-          className="w-60 bg-white border border-gray-200 rounded-lg text-[#1a1a2e] text-[13px] pl-[34px] pr-3 py-2 outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-gray-400 focus:border-emerald-500 focus:shadow-[0_0_0_3px_rgba(16,185,129,0.1)]"
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Tìm theo mã đặt sân"
+          className="text-base sm:text-sm"
+          icon={<span className="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>}
         />
       </div>
     </div>

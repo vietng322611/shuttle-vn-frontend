@@ -1,13 +1,20 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { useAuthStore } from "@/stores/auth.store";
-import { useAuth } from "@/hooks/useAuth";
-import { cn } from "@/utils";
-import { UserMenu } from "@/components/ui/UserMenu";
+import { Menu, X } from "lucide-react";
+
+import { ChatWidget } from "@/components/chatbot/ChatWidget";
+import { BrandMark } from "@/components/ui/BrandMark";
 import { LoginButton } from "@/components/ui/LoginButton";
+import { UserMenu } from "@/components/ui/UserMenu";
+import { useAuth } from "@/hooks/useAuth";
+import { useAuthStore } from "@/stores/auth.store";
+import { cn } from "@/utils";
+import styles from "./customer.module.css";
+
+const MOBILE_NAV_ID = "customer-mobile-navigation";
 
 const NAV_LINKS = [
   { href: "/courts", label: "Đặt sân" },
@@ -17,73 +24,122 @@ const NAV_LINKS = [
 
 export function CustomerNav() {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
   const { user } = useAuthStore();
   const { logout, isLoggingOut } = useAuth();
+  const [panel, setPanel] = useState<"navigation" | "account" | null>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
 
-  const initials = user?.fullName
-    ? user.fullName.trim().split(" ").pop()?.charAt(0).toUpperCase() ?? "K"
-    : "K";
+  const mobileOpen = panel === "navigation";
+  const displayName = user?.fullName?.trim() || "Khách";
+  const setAccountOpen = useCallback((open: boolean) => {
+    setPanel((current) => open ? "account" : current === "account" ? null : current);
+  }, []);
 
-  const displayName = user?.fullName?.trim() ?? "Khách";
+  useEffect(() => {
+    setPanel(null);
+  }, [pathname]);
 
-  function handleLogout() {
-    setMenuOpen(false);
-    logout();
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    function closeOnOutsidePress(event: PointerEvent) {
+      if (!headerRef.current?.contains(event.target as Node)) {
+        setPanel(null);
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, [mobileOpen]);
+
+  function closeMobileNavigation() {
+    setPanel(null);
+    menuTrigger.current?.focus();
+  }
+
+  function renderLinks(mobile: boolean) {
+    return NAV_LINKS.filter((link) => !link.requiresAuth || user).map(({ href, label }) => {
+      const current = pathname === href;
+      const bookingStep = href === "/courts" && (pathname === "/booking" || pathname === "/booking/guest");
+
+      return (
+        <Link
+          key={href}
+          href={href}
+          aria-current={current ? "page" : bookingStep ? "location" : undefined}
+          className={cn(styles.control, mobile ? styles.surfaceLink : styles.headerLink)}
+          onNavigate={mobile ? closeMobileNavigation : undefined}
+        >
+          {label}
+        </Link>
+      );
+    });
   }
 
   return (
-    <>
-      <header
-        className="sticky top-0 z-50 h-14 px-7 flex items-center justify-between"
-        style={{ background: "#1a1f2e" }}
-      >
-        {/* Left: logo + nav */}
-        <div className="flex items-center gap-5">
-          <div className="flex items-center gap-2">
-            <span
-              className="material-symbols-outlined text-emerald-500"
-              style={{ fontSize: 24, fontVariationSettings: "'FILL' 1" }}
-            >
-              sports_tennis
-            </span>
-            <span className="font-display text-[18px] font-bold text-white tracking-tight">
-              ShuttleVN
-            </span>
-          </div>
-          <nav className="flex gap-0.5">
-            {NAV_LINKS.filter((link) => !link.requiresAuth || user)
-                .map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={cn(
-                  "text-[13px] font-medium px-3.5 py-1.5 rounded-md transition-all duration-150",
-                  pathname === link.href
-                    ? "text-white"
-                    : "text-gray-400 hover:text-white hover:bg-white/8"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+    <header
+      ref={headerRef}
+      className={styles.header}
+      onBlur={(event) => {
+        if (mobileOpen && !event.currentTarget.contains(event.relatedTarget)) setPanel(null);
+      }}
+      onKeyDown={(event) => {
+        if (mobileOpen && event.key === "Escape") {
+          event.stopPropagation();
+          closeMobileNavigation();
+        }
+      }}
+    >
+      <div className={cn(styles.container, styles.headerRow)}>
+        <Link href="/courts" className={cn(styles.control, styles.brand)}>
+          <BrandMark />
+          ShuttleVN
+        </Link>
 
-        {/* Right: avatar / login */}
-        <div className="relative">
+        <nav aria-label="Điều hướng khách hàng" className={styles.desktopNav}>
+          {renderLinks(false)}
+        </nav>
+
+        <div className={styles.headerActions}>
+          <ChatWidget onOpen={() => setPanel(null)} />
           {user ? (
             <UserMenu
-              initials={ initials }
-              displayName={ displayName }
-              isLoggingOut={ isLoggingOut }
-              onLogout={ handleLogout }
+              avatarUrl={user.avatarUrl}
+              displayName={displayName}
+              pathname={pathname}
+              open={panel === "account"}
+              onOpenChange={setAccountOpen}
+              isLoggingOut={isLoggingOut}
+              onLogout={logout}
             />
           ) : (
             <LoginButton />
           )}
+          <button
+            ref={menuTrigger}
+            type="button"
+            onClick={() => setPanel(mobileOpen ? null : "navigation")}
+            aria-label={mobileOpen ? "Đóng menu điều hướng" : "Mở menu điều hướng"}
+            aria-expanded={mobileOpen}
+            aria-controls={MOBILE_NAV_ID}
+            className={cn(styles.control, styles.mobileToggle, styles.headerLink)}
+          >
+            {mobileOpen ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
+          </button>
         </div>
-      </header>
-    </>
+      </div>
+
+      <nav
+        id={MOBILE_NAV_ID}
+        aria-label="Menu di động"
+        className={styles.mobileNav}
+        data-open={mobileOpen ? "" : undefined}
+      >
+        <div className={styles.container}>
+          {renderLinks(true)}
+        </div>
+      </nav>
+    </header>
   );
 }

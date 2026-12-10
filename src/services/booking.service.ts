@@ -17,6 +17,7 @@ import {
   PaginatedResponse,
   PaginationParams,
   PricePreviewDto,
+  PublicBookingLookup,
 } from "@/types";
 import { BookingAdminQueryParams } from "@/config/app";
 import { IS_MOCK, mockDelay } from "@/mocks/config";
@@ -223,17 +224,30 @@ export const bookingService = {
     return toBookingDetail(data.data);
   },
 
-  async getBookingByCode(code: string): Promise<BookingDetail> {
+  async getBookingByCode(code: string, contact: string): Promise<PublicBookingLookup> {
     if (IS_MOCK) {
       await mockDelay();
-      const booking = mockBookings.find((b) => b.bookingCode === code);
+      const normalized = contact.trim().toLowerCase();
+      const booking = mockBookings.find(
+        (b) => b.bookingCode === code && b.customerPhone.toLowerCase() === normalized
+      );
       if (!booking) throw new Error("Không tìm thấy đơn đặt sân");
-      return booking;
+      return {
+        bookingCode: booking.bookingCode,
+        courtName: booking.courtName,
+        date: booking.date,
+        startTime: booking.startTime,
+        endTime: booking.endTime,
+        status: booking.status,
+        totalCost: booking.totalCost,
+        paymentStatus: booking.paymentStatus ?? booking.invoice?.status ?? null,
+      };
     }
-    const { data } = await axiosInstance.get<ApiResponse<ApiSchemas["BookingDto"]>>(
-      `/bookings/code/${encodeURIComponent(code)}`
+    const { data } = await axiosInstance.get<ApiResponse<PublicBookingLookup>>(
+      `/bookings/code/${encodeURIComponent(code)}`,
+      { params: { contact } }
     );
-    return toBookingDetail(data.data);
+    return data.data;
   },
 
   async getReschedulePreview(

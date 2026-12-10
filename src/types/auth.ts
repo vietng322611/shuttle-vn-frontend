@@ -7,6 +7,7 @@ export type UserRole = "Admin" | "Employee" | "Customer";
 
 export interface UserAccount {
   accountId: string;
+  avatarUrl?: string | null;
   accountType: AccountType;
   status: AccountStatus;
   createdAt: string;
@@ -114,3 +115,5 @@ export interface UpdateProfileRequest {
 export interface RegisterResponse {
   accountId: string;
 }
+
+export type AvatarResponse = Required<components["schemas"]["AvatarDto"]>;

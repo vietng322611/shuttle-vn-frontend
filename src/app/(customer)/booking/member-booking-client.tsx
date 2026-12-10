@@ -3,5 +3,5 @@
 import { ReservationForm } from "@/components/booking/ReservationForm";
 
 export default function MemberBookingClient() {
-  return <main className="min-h-[70vh] bg-slate-100 px-4 py-10"><ReservationForm /></main>;
+  return <ReservationForm />;
 }

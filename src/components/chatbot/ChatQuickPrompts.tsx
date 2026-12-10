@@ -1,31 +1,25 @@
-import { APP_CONFIG, CHAT_CONFIG } from "@/config/app";
+import { CHAT_CONFIG } from "@/config/app";
+import { Button } from "@/components/ui/Button";
+import styles from "./chat.module.css";
 
-interface ChatQuickPromptsProps {
+export function ChatQuickPrompts({ disabled, onSelect }: {
   disabled: boolean;
   onSelect: (prompt: string) => void;
-}
-
-const CHIP_CLASS_NAME =
-  "rounded-full border border-emerald-500 bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50";
-
-export function ChatQuickPrompts({ disabled, onSelect }: ChatQuickPromptsProps) {
+}) {
   return (
-    <div className="flex shrink-0 flex-wrap gap-2 border-t border-gray-100 bg-white px-3 py-2">
-      {CHAT_CONFIG.quickPrompts.map((item) => (
-        <button
-          key={item.label}
+    <div role="group" aria-label="Câu hỏi gợi ý" className={styles.prompts}>
+      {CHAT_CONFIG.quickPrompts.map(({ label, prompt }) => (
+        <Button
+          key={label}
           type="button"
+          variant="outline"
+          className="active:scale-[0.97]"
           disabled={disabled}
-          onClick={() => onSelect(item.prompt)}
-          className={CHIP_CLASS_NAME}
+          onClick={() => onSelect(prompt)}
         >
-          {item.label}
-        </button>
+          {label}
+        </Button>
       ))}
-      <a href={`tel:${APP_CONFIG.hotline.tel}`} className={CHIP_CLASS_NAME}>
-        Hotline: {APP_CONFIG.hotline.display}
-      </a>
     </div>
   );
 }
-

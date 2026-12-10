@@ -9,15 +9,17 @@ import {
   PAYMENT_METHOD_LABEL,
 } from "@/config/app";
 import type { BookingAdminDetail, BookingStatusHistory } from "@/types";
-import { formatCurrency, formatDate, formatDateTimeVN } from "@/utils";
+import { cn, formatCurrency, formatDate, formatDateTimeVN } from "@/utils";
 
 interface BookingDetailViewProps {
   booking: BookingAdminDetail;
+  layout?: "grid" | "stack";
 }
 
 interface SectionProps {
   title: string;
   children: ReactNode;
+  bordered?: boolean;
 }
 
 interface InfoRowProps {
@@ -27,20 +29,30 @@ interface InfoRowProps {
 
 function Section({ title, children }: SectionProps) {
   return (
-    <section>
-      <h3 className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+    <section className="space-y-2.5">
+      <h3 className="font-sans text-[12px] font-semibold leading-[16px] text-ink-secondary">
         {title}
       </h3>
-      <dl className="divide-y divide-gray-100">{children}</dl>
+      <div className="rounded-[8px] border border-line bg-surface-bg p-4">
+        {children}
+      </div>
     </section>
+  );
+}
+
+function FieldGrid({ children }: { children: ReactNode }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{children}</dl>
   );
 }
 
 function InfoRow({ label, children }: InfoRowProps) {
   return (
-    <div className="flex items-start justify-between gap-4 py-2">
-      <dt className="text-[12px] text-gray-500">{label}</dt>
-      <dd className="text-right text-[13px] font-medium text-gray-900">
+    <div className="min-w-0">
+      <dt className="font-sans text-[12px] leading-[16px] text-ink-secondary">
+        {label}
+      </dt>
+      <dd className="mt-0.5 whitespace-pre-wrap break-words font-sans text-[14px] font-medium leading-[20px] text-ink tabular-nums">
         {children}
       </dd>
     </div>
@@ -56,19 +68,23 @@ function formatTransition(entry: BookingStatusHistory): string {
 function StatusTimeline({ history }: { history: BookingStatusHistory[] }) {
   return (
     <Section title="Lịch sử trạng thái">
-      <ol className="space-y-3 border-l border-gray-200 pl-4 pt-2">
+      <ol className="space-y-3 border-l-2 border-line pl-4">
         {history.map((entry, index) => (
-          <li key={`${entry.changedAt}-${index}`}>
-            <p className="text-[13px] font-semibold text-gray-900">
+          <li key={`${entry.changedAt}-${index}`} className="relative">
+            <span
+              aria-hidden="true"
+              className="absolute -left-[21px] top-1.5 size-[8px] rounded-full bg-brand"
+            />
+            <p className="font-sans text-[14px] font-semibold leading-[20px] text-ink">
               {formatTransition(entry)}
             </p>
-            <p className="font-mono text-[11px] text-gray-500">
+            <p className="font-sans text-[12px] leading-[16px] text-ink-secondary tabular-nums">
               {formatDateTimeVN(entry.changedAt)} ·{" "}
               {ACTOR_TYPE_LABEL[entry.actorType]}
               {entry.actorName ? ` · ${entry.actorName}` : ""}
             </p>
             {entry.reason && (
-              <p className="mt-0.5 text-[12px] text-gray-600">
+              <p className="mt-1 font-sans text-[12px] leading-[16px] text-ink-secondary">
                 Lý do: {entry.reason}
               </p>
             )}
@@ -82,71 +98,72 @@ function StatusTimeline({ history }: { history: BookingStatusHistory[] }) {
 function InvoiceSection({ invoice }: { invoice: BookingAdminDetail["invoice"] }) {
   if (!invoice) {
     return (
-      <Section title="Hóa đơn">
-        <p className="py-2 text-[13px] text-gray-500">{NO_INVOICE_LABEL}</p>
+      <Section title="Hóa đơn liên quan">
+        <Badge status="NoInvoice">{NO_INVOICE_LABEL}</Badge>
+        <p className="mt-2 font-sans text-[12px] leading-[16px] text-ink-secondary">
+          Hóa đơn chỉ được hệ thống tự động lập khi đơn được xác nhận hoặc hoàn thành.
+        </p>
       </Section>
     );
   }
 
   return (
-    <Section title="Hóa đơn">
-      <InfoRow label="Mã hóa đơn">
-        <span className="font-mono">{invoice.invoiceCode}</span>
-      </InfoRow>
-      <InfoRow label="Trạng thái">
-        <Badge status={invoice.status}>
-          {INVOICE_STATUS_LABEL[invoice.status]}
-        </Badge>
-      </InfoRow>
-      <InfoRow label="Phương thức">
-        {invoice.paymentMethod ? PAYMENT_METHOD_LABEL[invoice.paymentMethod] : "—"}
-      </InfoRow>
-      <InfoRow label="Thời điểm thu">
-        {invoice.paidAt ? formatDateTimeVN(invoice.paidAt) : "—"}
-      </InfoRow>
+    <Section title="Hóa đơn liên quan">
+      <FieldGrid>
+        <InfoRow label="Mã hóa đơn">{invoice.invoiceCode}</InfoRow>
+        <InfoRow label="Trạng thái">
+          <Badge status={invoice.status}>
+            {INVOICE_STATUS_LABEL[invoice.status]}
+          </Badge>
+        </InfoRow>
+        <InfoRow label="Phương thức">
+          {invoice.paymentMethod ? PAYMENT_METHOD_LABEL[invoice.paymentMethod] : "—"}
+        </InfoRow>
+        <InfoRow label="Thời điểm thu">
+          {invoice.paidAt ? formatDateTimeVN(invoice.paidAt) : "—"}
+        </InfoRow>
+      </FieldGrid>
     </Section>
   );
 }
 
 export function BookingDetailView({ booking }: BookingDetailViewProps) {
   return (
-    <div className="flex flex-col gap-5">
-      <Section title="Thông tin đơn">
-        <InfoRow label="Mã đơn">
-          <span className="font-mono">{booking.bookingCode}</span>
-        </InfoRow>
-        <InfoRow label="Ngày tạo">
-          <span className="font-mono">{formatDateTimeVN(booking.createdAt)}</span>
-        </InfoRow>
-        <InfoRow label="Trạng thái">
-          <Badge status={booking.status}>
-            {BOOKING_STATUS_LABEL[booking.status]}
-          </Badge>
-        </InfoRow>
-        <InfoRow label="Sân">{booking.courtName}</InfoRow>
-        <InfoRow label="Ngày chơi">
-          <span className="font-mono">{formatDate(booking.date)}</span>
-        </InfoRow>
-        <InfoRow label="Khung giờ">
-          <span className="font-mono">
-            {booking.startTime} – {booking.endTime}
+    <article className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Badge status={booking.status}>
+          {BOOKING_STATUS_LABEL[booking.status]}
+        </Badge>
+        <p className="font-sans text-[14px] text-ink-secondary">
+          Mã đơn:{" "}
+          <span className="font-semibold text-ink tabular-nums">
+            {booking.bookingCode}
           </span>
-        </InfoRow>
-        <InfoRow label="Tổng tiền">
-          <span className="font-mono">{formatCurrency(booking.totalCost)}</span>
-        </InfoRow>
+        </p>
+      </div>
+
+      <Section title="Thông tin đặt sân">
+        <FieldGrid>
+          <InfoRow label="Tên sân">{booking.courtName}</InfoRow>
+          <InfoRow label="Tổng tiền">{formatCurrency(booking.totalCost)}</InfoRow>
+          <InfoRow label="Ngày chơi">{formatDate(booking.date)}</InfoRow>
+          <InfoRow label="Khung giờ">
+            {booking.startTime}–{booking.endTime}
+          </InfoRow>
+          <InfoRow label="Ngày tạo">{formatDateTimeVN(booking.createdAt)}</InfoRow>
+        </FieldGrid>
       </Section>
 
-      <Section title="Khách hàng">
-        <InfoRow label="Họ tên">{booking.customerName}</InfoRow>
-        <InfoRow label="Số điện thoại">
-          <span className="font-mono">{booking.customerPhone}</span>
-        </InfoRow>
-        <InfoRow label="Email">{booking.customerEmail}</InfoRow>
+      <Section title="Thông tin khách hàng">
+        <FieldGrid>
+          <InfoRow label="Họ tên">{booking.customerName}</InfoRow>
+          <InfoRow label="Số điện thoại">{booking.customerPhone}</InfoRow>
+          <InfoRow label="Email">{booking.customerEmail}</InfoRow>
+        </FieldGrid>
       </Section>
 
       <InvoiceSection invoice={booking.invoice} />
       <StatusTimeline history={booking.statusHistory} />
-    </div>
+    </article>
   );
 }

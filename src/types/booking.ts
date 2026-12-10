@@ -60,6 +60,17 @@ export interface BookingDetail extends Booking {
   paymentStatus?: InvoiceStatus | null;
 }
 
+export interface PublicBookingLookup {
+  bookingCode: string;
+  courtName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: BookingStatus;
+  totalCost: number;
+  paymentStatus?: InvoiceStatus | null;
+}
+
 export interface BookingListItem {
   bookingId: string;
   bookingCode: string;

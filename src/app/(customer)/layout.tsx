@@ -1,18 +1,25 @@
 import { ReactNode } from "react";
-import { ChatWidget } from "@/components/chatbot/ChatWidget";
 import { CustomerNav } from "@/components/layout/CustomerNav";
+import styles from "@/components/layout/customer.module.css";
 import { HotlineLink } from "@/components/ui/HotlineLink";
+import { cn } from "@/utils";
 
 export default function CustomerLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#f0f2f5]">
+    <div className={styles.shell}>
+      <a href="#customer-content" className={styles.skipLink}>Đến nội dung chính</a>
       <CustomerNav />
-      <div className="flex-1">{children}</div>
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 bg-white px-7 py-4 text-xs text-gray-500">
-        <span>© ShuttleVN</span>
-        <HotlineLink className="font-semibold text-emerald-500 hover:text-emerald-600" />
+      <main id="customer-content" className={styles.main} tabIndex={-1}>{children}</main>
+      <footer className={styles.footer}>
+        <div className={cn(styles.container, styles.footerRow)}>
+          <span>© 2026 ShuttleVN</span>
+          <div className={styles.footerDetails}>
+            <span>Giờ Việt Nam (UTC+7)</span>
+            <span aria-hidden="true">·</span>
+            <HotlineLink variant="footer" className={styles.footerHotline} />
+          </div>
+        </div>
       </footer>
-      <ChatWidget />
     </div>
   );
 }

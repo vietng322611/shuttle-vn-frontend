@@ -1,131 +1,58 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useAuthStore } from "@/stores/auth.store";
-import { useMyBookings } from "@/hooks/useBooking";
-import { formatCurrency } from "@/utils";
+import { AvatarActions } from "@/components/profile/AvatarActions";
+import { Avatar } from "@/components/ui/Avatar";
 import { USER_ROLE_LABEL } from "@/config/app";
+import { useMyBookings } from "@/hooks/useBooking";
+import { useAuthStore } from "@/stores/auth.store";
+import { formatCurrency } from "@/utils";
+import styles from "./profile.module.css";
 
 export function ProfileSidebar() {
-  const { user } = useAuthStore();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const user = useAuthStore((state) => state.user);
 
-  const { data: bookingsResponse } = useMyBookings();
-  const bookings = bookingsResponse?.items ?? [];
-
-  const totalBookings = bookings.length;
-  const completedCount = bookings.filter(
-    (b) => b.status === "Completed"
-  ).length;
-  const cancelledCount = bookings.filter(
-    (b) => b.status === "Cancelled"
-  ).length;
-  const totalSpent = bookings
-    .filter((b) => b.status === "Completed")
-    .reduce((sum, b) => sum + b.totalCost, 0);
-
-  const fullName = user?.fullName ?? "Người dùng";
-  const initials = fullName.trim().charAt(0).toUpperCase();
-  const roleLabel = user ? USER_ROLE_LABEL[user.role] : "Khách hàng";
-
-  function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => setAvatarPreview(ev.target?.result as string);
-    reader.readAsDataURL(file);
-    // TODO: upload thật lên BE khi có endpoint /customers/avatar
-  }
+  const fullName = user?.fullName?.trim() || "Người dùng";
+  const role = user ? USER_ROLE_LABEL[user.role] : "Khách hàng";
 
   return (
-    <div className="flex flex-col gap-3.5">
-      {/* Avatar card */}
-      <div className="bg-white border border-gray-200 rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.04)] px-5 py-6 text-center">
-        <div className="relative inline-block mb-3">
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-bold text-white mx-auto"
-            style={{
-              background: avatarPreview
-                ? `url(${avatarPreview}) center/cover`
-                : "linear-gradient(135deg,#10b981,#059669)",
-            }}
-          >
-            {!avatarPreview && initials}
-          </div>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[13px] text-white">
-              photo_camera
-            </span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleAvatarChange}
-          />
-        </div>
-
-        <p className="text-base font-bold text-gray-900 mb-0.5">{fullName}</p>
-        <p className="font-mono text-xs text-gray-400 mb-3.5">{roleLabel}</p>
-      </div>
-
-      {/* Stats */}
-      <div className="bg-white border border-gray-200 rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.04)] px-[18px] py-[18px]">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-gray-500 font-mono mb-3">
-          Thống kê
-        </p>
-        <div className="flex flex-col gap-2.5">
-          <div className="flex justify-between items-center">
-            <span className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="material-symbols-outlined text-[14px]">
-                sports_tennis
-              </span>
-              Tổng đặt sân
-            </span>
-            <span className="font-mono text-[15px] font-bold text-blue-600">
-              {totalBookings}
-            </span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="material-symbols-outlined text-[14px]">
-                check_circle
-              </span>
-              Hoàn thành
-            </span>
-            <span className="font-mono text-[15px] font-bold text-green-600">
-              {completedCount}
-            </span>
-          </div>
-          <div className="flex justify-between items-center">
-            <span className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="material-symbols-outlined text-[14px]">
-                cancel
-              </span>
-              Đã hủy
-            </span>
-            <span className="font-mono text-[15px] font-bold text-red-600">
-              {cancelledCount}
-            </span>
-          </div>
-          <div className="flex justify-between items-center border-t border-gray-100 pt-2.5">
-            <span className="flex items-center gap-1.5 text-xs text-gray-500">
-              <span className="material-symbols-outlined text-[14px]">
-                payments
-              </span>
-              Tổng chi tiêu
-            </span>
-            <span className="font-mono text-sm font-bold text-emerald-600">
-              {formatCurrency(totalSpent)}
-            </span>
-          </div>
+    <aside aria-label="Tóm tắt tài khoản" className={`${styles.panel} ${styles.summary}`}>
+      <div className={styles.identity}>
+        <Avatar name={fullName} avatarUrl={user?.avatarUrl} size={48} className={styles.avatar} />
+        <div className="min-w-0">
+          <p className={styles.accountName}>{fullName}</p>
+          <p className={styles.hint}>{role}</p>
         </div>
       </div>
-    </div>
+      <AvatarActions className={styles.avatarActions} />
+    </aside>
+  );
+}
+
+export function ProfileBookingStats() {
+  const { data, isError } = useMyBookings();
+  const bookings = data?.items ?? [];
+  const completed = bookings.filter((booking) => booking.status === "Completed");
+  const cancelled = bookings.filter((booking) => booking.status === "Cancelled");
+  const completedCost = completed.reduce((sum, booking) => sum + booking.totalCost, 0);
+
+  return (
+    <section aria-labelledby="profile-stats-title" className={`${styles.panel} ${styles.stats}`}>
+      <h2 id="profile-stats-title">Thống kê đặt sân</h2>
+      {isError ? (
+        <p role="status" className={styles.hint} data-ui-motion="notice">Chưa tải được thống kê đặt sân.</p>
+      ) : !data ? (
+        <p role="status" className={styles.hint}>Đang tải thống kê đặt sân…</p>
+      ) : (
+        <>
+          <dl className={styles.statsList}>
+            <div><dt>Tổng lượt đặt</dt><dd>{bookings.length}</dd></div>
+            <div><dt>Hoàn thành</dt><dd>{completed.length}</dd></div>
+            <div><dt>Đã hủy</dt><dd>{cancelled.length}</dd></div>
+            <div><dt>Chi phí đơn hoàn thành</dt><dd>{formatCurrency(completedCost)}</dd></div>
+          </dl>
+          {data.totalCount > bookings.length && <p className={styles.hint}>Tính theo các đơn đã tải.</p>}
+        </>
+      )}
+    </section>
   );
 }

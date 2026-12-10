@@ -1,6 +1,7 @@
 import axiosInstance from "@/lib/axios";
 import {
   ApiResponse,
+  AvatarResponse,
   LoginRequest,
   RegisterRequest,
   IssueCodeRequest,
@@ -11,10 +12,17 @@ import {
   UserAccount,
 } from "@/types";
 import {EMAIL_SEND_TIMEOUT_MS} from "@/config/app";
-import {AuthUser} from "@/stores/auth.store";
+import {type AuthUser, useAuthStore} from "@/stores/auth.store";
 import {IS_MOCK, mockDelay} from "@/mocks/config";
-import {mockCustomer, mockUserAccounts} from "@/mocks/data";
+import {mockUserAccounts} from "@/mocks/data";
 import { mapAccountToAuthUser } from "@/utils";
+
+function getMockProfileAccount() {
+    const accountId = useAuthStore.getState().user?.accountId;
+    return mockUserAccounts.find(account => account.accountId === accountId)
+        ?? mockUserAccounts.find(account => account.employee?.isAdmin)
+        ?? mockUserAccounts[0];
+}
 
 export const authService = {
     async login(payload: LoginRequest): Promise<UserAccount> {
@@ -60,11 +68,7 @@ export const authService = {
     async getProfile(): Promise<AuthUser> {
         if (IS_MOCK) {
             await mockDelay(200);
-            const account =
-                mockUserAccounts.find((u) => u.employee?.isAdmin) ??
-                mockUserAccounts[0];
-
-            return mapAccountToAuthUser(account);
+            return mapAccountToAuthUser(getMockProfileAccount());
         }
         const {data} = await axiosInstance.get<ApiResponse<UserAccount>>(
             "/auth/me"
@@ -76,11 +80,9 @@ export const authService = {
         if (IS_MOCK) {
             await mockDelay();
             return {
-                accountId: mockCustomer.accountId!,
+                ...mapAccountToAuthUser(getMockProfileAccount()),
                 fullName: payload.fullName,
                 phone: payload.phone,
-                email: mockCustomer.email,
-                role: "Customer",
             };
         }
         const {data} = await axiosInstance.put<ApiResponse<UserAccount>>(
@@ -88,6 +90,38 @@ export const authService = {
             payload
         );
         return mapAccountToAuthUser(data.data);
+    },
+
+    async uploadAvatar(file: File): Promise<AvatarResponse> {
+        if (IS_MOCK) {
+            const account = getMockProfileAccount();
+            const avatarUrl = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(file);
+            });
+            account.avatarUrl = avatarUrl;
+            return { avatarUrl };
+        }
+
+        const payload = new FormData();
+        payload.append("file", file);
+        const {data} = await axiosInstance.postForm<ApiResponse<AvatarResponse>>(
+            "/auth/avatar",
+            payload
+        );
+        return data.data;
+    },
+
+    async deleteAvatar(): Promise<AvatarResponse> {
+        if (IS_MOCK) {
+            getMockProfileAccount().avatarUrl = null;
+            return { avatarUrl: null };
+        }
+
+        const {data} = await axiosInstance.delete<ApiResponse<AvatarResponse>>("/auth/avatar");
+        return data.data;
     },
 
     async setPassword(payload: SetPasswordRequest): Promise<void> {

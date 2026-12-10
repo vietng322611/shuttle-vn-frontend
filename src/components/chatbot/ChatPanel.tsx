@@ -1,17 +1,19 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
-
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Minus, X } from "lucide-react";
 import { ChatMessageItem } from "@/components/chatbot/ChatMessageItem";
 import { ChatQuickPrompts } from "@/components/chatbot/ChatQuickPrompts";
 import { Button } from "@/components/ui/Button";
 import { HotlineLink } from "@/components/ui/HotlineLink";
 import { Input } from "@/components/ui/Input";
-
 import { CHAT_CONFIG } from "@/config/app";
 import type { ChatMessage } from "@/types";
+import styles from "./chat.module.css";
 
 interface ChatPanelProps {
+  id: string;
+  open: boolean;
   messages: ChatMessage[];
   isStreaming: boolean;
   toolLabel: string | null;
@@ -29,131 +31,143 @@ const WELCOME_MESSAGE: ChatMessage = {
 };
 
 export function ChatPanel({
-  messages,
-  isStreaming,
-  toolLabel,
-  onSend,
-  onRetry,
-  onMinimize,
-  onClose,
+  id, open, messages, isStreaming, toolLabel, onSend, onRetry, onMinimize, onClose,
 }: ChatPanelProps) {
   const [draft, setDraft] = useState("");
-  const listRef = useRef<HTMLDivElement>(null);
+  const [composerFocused, setComposerFocused] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const follow = useRef(true);
 
   const canSubmit = draft.trim() !== "" && !isStreaming;
+  const latest = messages.at(-1);
+  const status = isStreaming
+    ? latest?.content ? "Trợ lý đang trả lời…" : toolLabel ?? "Đang kết nối trợ lý…"
+    : latest?.role === "assistant" && latest.status === "done" ? `Trợ lý đã trả lời. ${latest.content}` : "";
 
   useEffect(() => {
-    const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [messages, toolLabel]);
+    if (open) title.current?.focus({ preventScroll: true });
+    else {
+      setDraft("");
+      setComposerFocused(false);
+    }
+  }, [open]);
 
-  // Escape nghe ở document: khung chat là div không tương tác, gắn onKeyDown
-  // trực tiếp lên nó vi phạm quy tắc a11y typescript:S6848.
   useEffect(() => {
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") onMinimize();
+    if (open && messages.length && follow.current && list.current) {
+      list.current.scrollTop = list.current.scrollHeight;
+    }
+  }, [open, messages, toolLabel]);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const element = panel.current;
+    if (!open || !composerFocused || !viewport || !element) return;
+
+    // On mobile browsers where the keyboard overlays the layout viewport.
+    function positionAboveKeyboard() {
+      if (!viewport || !element) return;
+      const inset = viewport.scale === 1
+        ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+        : 0;
+      element.style.setProperty("--chat-keyboard-inset", `${inset}px`);
+    }
+
+    positionAboveKeyboard();
+    viewport.addEventListener("resize", positionAboveKeyboard);
+    viewport.addEventListener("scroll", positionAboveKeyboard);
+    return () => {
+      viewport.removeEventListener("resize", positionAboveKeyboard);
+      viewport.removeEventListener("scroll", positionAboveKeyboard);
+      element.style.removeProperty("--chat-keyboard-inset");
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onMinimize]);
+  }, [open, composerFocused]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  function send(text: string) {
+    follow.current = true;
+    onSend(text);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canSubmit) return;
-    onSend(draft);
+    send(draft);
     setDraft("");
-  };
+  }
 
   return (
-    <div
+    <section
+      ref={panel}
+      id={id}
       role="dialog"
-      aria-label="Trợ lý AI ShuttleVN"
-      className="fixed bottom-32 right-6 z-[60] flex h-[520px] max-h-[80vh] w-[380px] max-w-[90vw] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+      aria-labelledby={`${id}-title`}
+      data-open={open ? "" : undefined}
+      className={styles.panel}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onMinimize();
+      }}
     >
-      <div className="flex h-14 shrink-0 items-center justify-between bg-[#1a1f2e] px-4 text-white">
-        <h2 className="font-display text-sm font-bold">Trợ lý AI ShuttleVN</h2>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            aria-label="Thu nhỏ trợ lý AI"
-            onClick={onMinimize}
-            className="flex rounded-md p-1 text-gray-300 hover:bg-white/10 hover:text-white"
-          >
-            <span
-              className="material-symbols-outlined text-[20px]"
-              aria-hidden="true"
-            >
-              remove
-            </span>
+      <header className={styles.header}>
+        <h2 ref={title} id={`${id}-title`} tabIndex={-1}>Trợ lý ShuttleVN</h2>
+        <div className={styles.panelActions}>
+          <button type="button" aria-label="Thu nhỏ trợ lý AI" onClick={onMinimize}>
+            <Minus size={20} aria-hidden="true" />
           </button>
-          <button
-            type="button"
-            aria-label="Đóng trợ lý AI"
-            onClick={onClose}
-            className="flex rounded-md p-1 text-gray-300 hover:bg-white/10 hover:text-white"
-          >
-            <span
-              className="material-symbols-outlined text-[20px]"
-              aria-hidden="true"
-            >
-              close
-            </span>
+          <button type="button" aria-label="Đóng và xóa cuộc trò chuyện" onClick={onClose}>
+            <X size={20} aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      <div className="mx-3 mt-3 flex shrink-0 gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-700">
-        <span
-          className="material-symbols-outlined text-[18px]"
-          aria-hidden="true"
-        >
-          info
-        </span>
-        <p>{CHAT_CONFIG.noticeText}</p>
-      </div>
+      </header>
 
       <div
-        ref={listRef}
-        role="log"
-        aria-live="polite"
-        aria-busy={isStreaming}
-        className="flex flex-1 flex-col gap-3 overflow-y-auto px-3 py-3"
+        ref={list}
+        role="region"
+        aria-label="Cuộc trò chuyện"
+        tabIndex={0}
+        className={styles.thread}
+        onScroll={(event) => {
+          const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
+          follow.current = scrollHeight - clientHeight - scrollTop < 48;
+        }}
       >
+        <p className={styles.notice}>{CHAT_CONFIG.noticeText}</p>
         <ChatMessageItem message={WELCOME_MESSAGE} />
-        {messages.map((message, index) => (
+        <ChatQuickPrompts disabled={isStreaming} onSelect={send} />
+        <div className={styles.disclaimer}>
+          <p>{CHAT_CONFIG.priceDisclaimer}</p>
+          <HotlineLink />
+        </div>
+        {messages.map((message) => (
           <ChatMessageItem
             key={message.id}
             message={message}
             toolLabel={toolLabel}
-            onRetry={index === messages.length - 1 ? onRetry : undefined}
+            onRetry={message === latest && !isStreaming ? onRetry : undefined}
           />
         ))}
       </div>
 
-      <ChatQuickPrompts disabled={isStreaming} onSelect={onSend} />
+      <p role="status" className="sr-only">{status}</p>
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex shrink-0 items-center gap-2 border-t border-gray-200 bg-white p-3"
-      >
+      <form onSubmit={submit} className={styles.composer}>
         <Input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
+          onFocus={() => setComposerFocused(true)}
+          onBlur={() => setComposerFocused(false)}
           maxLength={CHAT_CONFIG.maxMessageLength}
           placeholder="Nhập câu hỏi…"
           aria-label="Câu hỏi cho trợ lý AI"
-          autoFocus
+          autoComplete="off"
+          enterKeyHint="send"
+          className={styles.composerInput}
         />
-        <Button type="submit" className="w-auto shrink-0" disabled={!canSubmit}>
-          Gửi
-        </Button>
+        <Button type="submit" disabled={!canSubmit}>Gửi</Button>
       </form>
-
-      <div className="shrink-0 border-t border-gray-100 bg-white px-3 py-2 text-xs text-gray-500">
-        <p>{CHAT_CONFIG.priceDisclaimer}</p>
-        <HotlineLink className="mt-1 font-semibold text-emerald-700 hover:text-emerald-800" />
-      </div>
-    </div>
+    </section>
   );
 }
-

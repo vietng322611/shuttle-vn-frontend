@@ -43,10 +43,11 @@ export function useMyBookings(params?: PaginationParams) {
   });
 }
 
-export function useAllMyBookings() {
+export function useAllMyBookings(enabled = true) {
   return useQuery({
     queryKey: [...QUERY_KEYS.myBookings, "all"],
     queryFn: () => bookingService.getAllMyBookings(),
+    enabled,
   });
 }
 
@@ -65,7 +66,8 @@ export function useBooking(id: string) {
  */
 export function useBookingLookup() {
   return useMutation({
-    mutationFn: (code: string) => bookingService.getBookingByCode(code),
+    mutationFn: ({ code, contact }: { code: string; contact: string }) =>
+      bookingService.getBookingByCode(code, contact),
   });
 }
 

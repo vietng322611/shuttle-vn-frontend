@@ -1,11 +1,21 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useId } from "react";
+import { DAY_OF_WEEK_LABEL } from "@/config/app";
+import { getTodayVN } from "@/utils";
 
 interface CustomDatePickerProps {
+  id?: string;
   value: string;
   onChange: (dateStr: string) => void;
   className?: string;
+  placeholder?: string;
+  allowClear?: boolean;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  placement?: "bottom" | "top";
+  variant?: "customer";
+  monthLabelClassName?: string;
 }
 
 const DAYS_OF_WEEK = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
@@ -15,21 +25,37 @@ function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-function formatDateDisplay(dateStr: string) {
+function formatDateDisplay(dateStr: string, longWeekday = false) {
+  if (!dateStr) return "";
   const d = new Date(dateStr + "T00:00:00");
-  const dayName = DAYS_OF_WEEK_FULL[d.getDay()];
+  if (Number.isNaN(d.getTime())) return "";
+  const dayName = longWeekday
+    ? DAY_OF_WEEK_LABEL[d.getDay() as keyof typeof DAY_OF_WEEK_LABEL]
+    : DAYS_OF_WEEK_FULL[d.getDay()];
   return `${dayName}, ${pad(d.getDate())}/${pad(
     d.getMonth() + 1
   )}/${d.getFullYear()}`;
 }
 
 export function CustomDatePicker({
+  id,
   value,
   onChange,
   className = "absolute bottom-5 left-7 z-20",
+  placeholder = "Chọn ngày",
+  allowClear = false,
+  disabled = false,
+  fullWidth = false,
+  placement = "bottom",
+  variant,
+  monthLabelClassName,
 }: CustomDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const calendarId = useId();
+  const customer = variant === "customer";
 
   const initialDate = value ? new Date(value + "T00:00:00") : new Date();
   const [viewYear, setViewYear] = useState(initialDate.getFullYear());
@@ -44,9 +70,27 @@ export function CustomDatePicker({
         setIsOpen(false);
       }
     }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        if (customer && calendarRef.current?.contains(document.activeElement)) {
+          triggerRef.current?.focus();
+        }
+      }
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [customer]);
+
+  useEffect(() => {
+    if (customer && isOpen) {
+      calendarRef.current?.querySelector<HTMLButtonElement>("[aria-pressed='true'], [aria-current='date']")?.focus();
+    }
+  }, [customer, isOpen]);
 
   useEffect(() => {
     if (!value) return;
@@ -87,14 +131,19 @@ export function CustomDatePicker({
   );
   const currentDays = Array.from({ length: daysInMonth }, (_, i) => i + 1);
 
+  const closeCalendar = () => {
+    setIsOpen(false);
+    if (customer) triggerRef.current?.focus();
+  };
+
   const handleSelectDay = (day: number) => {
     const selected = `${viewYear}-${pad(viewMonth + 1)}-${pad(day)}`;
     onChange(selected);
-    setIsOpen(false);
+    closeCalendar();
   };
 
   const selectToday = () => {
-    const today = new Date();
+    const today = customer ? new Date(`${getTodayVN()}T00:00:00`) : new Date();
     setViewYear(today.getFullYear());
     setViewMonth(today.getMonth());
     onChange(
@@ -102,70 +151,117 @@ export function CustomDatePicker({
         today.getDate()
       )}`
     );
-    setIsOpen(false);
+    closeCalendar();
   };
 
-  const todayStr = (() => {
+  const todayStr = customer ? getTodayVN() : (() => {
     const t = new Date();
     return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
   })();
 
+  const displayText = formatDateDisplay(value, customer);
+
   return (
     <div ref={containerRef} className={className}>
       <button
+        ref={triggerRef}
+        id={id}
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="bg-white rounded-full px-[18px] py-2 flex items-center gap-2 text-[14px] font-semibold text-[#1a1a2e] shadow-[0_2px_12px_rgba(0,0,0,0.15)] hover:shadow-[0_4px_20px_rgba(0,0,0,0.22)] transition-all cursor-pointer border border-transparent hover:border-emerald-200"
+        data-ui-motion={customer ? "tab" : undefined}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) {
+            if (customer && !isOpen && value) {
+              const selected = new Date(`${value}T00:00:00`);
+              setViewYear(selected.getFullYear());
+              setViewMonth(selected.getMonth());
+            }
+            setIsOpen(!isOpen);
+          }
+        }}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        aria-label={customer && displayText ? `Chọn ngày: ${displayText}` : undefined}
+        aria-controls={customer && isOpen ? calendarId : undefined}
+        className={`flex h-[44px] items-center gap-2.5 rounded-[8px] border border-line bg-white px-3.5 font-sans text-[14px] font-medium leading-[20px] text-ink shadow-xs transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:bg-surface-soft disabled:text-ink-muted cursor-pointer ${
+          fullWidth ? "w-full justify-between" : ""
+        }`}
       >
-        <span className="material-symbols-outlined text-emerald-600 text-[18px]">
-          calendar_today
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="material-symbols-outlined text-[20px] text-brand-strong shrink-0" aria-hidden="true">
+            calendar_today
+          </span>
+          {displayText ? (
+            <span className="truncate tabular-nums">{displayText}</span>
+          ) : (
+            <span className="truncate text-ink-muted font-normal">{placeholder}</span>
+          )}
         </span>
-        <span>{formatDateDisplay(value)}</span>
         <span
-          className={`material-symbols-outlined text-gray-400 text-[18px] transition-transform duration-200 ${
+          className={`material-symbols-outlined text-[18px] text-ink-muted shrink-0 transition-transform duration-150 ${
             isOpen ? "rotate-180" : ""
           }`}
+          aria-hidden="true"
         >
           keyboard_arrow_down
         </span>
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2.5 bg-white rounded-2xl shadow-[0_10px_35px_rgba(0,0,0,0.18)] border border-slate-100 p-4 w-[310px] animate-in fade-in zoom-in-95 duration-150 select-none">
-          <div className="flex items-center justify-between mb-3 px-1">
-            <span className="font-bold text-[15px] text-slate-800 font-display">
-              Tháng {viewMonth + 1}, {viewYear}
+        <div
+          ref={calendarRef}
+          id={customer ? calendarId : undefined}
+          role="dialog"
+          aria-label="Chọn ngày"
+          data-admin-motion={customer ? undefined : "calendar"}
+          onBlur={customer ? (event) => {
+            if (event.relatedTarget && !containerRef.current?.contains(event.relatedTarget)) setIsOpen(false);
+          } : undefined}
+          data-placement={placement}
+          className={`absolute left-0 z-[110] w-[310px] select-none rounded-[12px] border border-line bg-white p-4 shadow-md ${
+            placement === "top" ? "bottom-full mb-2" : "top-full mt-2"
+          }`}
+        >
+          <div className="mb-3 flex items-center justify-between px-1">
+            <span aria-live={customer ? "polite" : undefined} className="font-display text-[15px] font-medium text-ink">
+              {customer && monthLabelClassName ? (
+                <span key={`${viewYear}-${viewMonth}`} className={monthLabelClassName}>
+                  Tháng {viewMonth + 1}, {viewYear}
+                </span>
+              ) : <>Tháng {viewMonth + 1}, {viewYear}</>}
             </span>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={prevMonth}
-                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600 transition-colors"
-                title="Tháng trước"
+                data-ui-motion={customer ? "tab" : undefined}
+                aria-label="Tháng trước"
+                className="flex size-[32px] items-center justify-center rounded-[8px] text-ink-secondary transition-colors hover:bg-surface-soft hover:text-ink"
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   chevron_left
                 </span>
               </button>
               <button
                 type="button"
                 onClick={nextMonth}
-                className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600 transition-colors"
-                title="Tháng sau"
+                data-ui-motion={customer ? "tab" : undefined}
+                aria-label="Tháng sau"
+                className="flex size-[32px] items-center justify-center rounded-[8px] text-ink-secondary transition-colors hover:bg-surface-soft hover:text-ink"
               >
-                <span className="material-symbols-outlined text-[18px]">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   chevron_right
                 </span>
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center mb-1">
+          <div className="mb-1 grid grid-cols-7 gap-1 text-center">
             {DAYS_OF_WEEK.map((d, i) => (
               <span
                 key={d}
-                className={`text-[11px] font-bold font-mono py-1 ${
-                  i === 6 ? "text-amber-600" : "text-slate-400"
+                className={`py-1 font-sans text-[12px] font-semibold ${
+                  i === 6 ? "text-status-warning" : "text-ink-muted"
                 }`}
               >
                 {d}
@@ -177,7 +273,7 @@ export function CustomDatePicker({
             {prevDays.map((d) => (
               <span
                 key={`prev-${d}`}
-                className="h-8 flex items-center justify-center text-[12px] text-slate-300 font-mono"
+                className="flex h-8 items-center justify-center font-sans text-[12px] text-ink-muted/50 tabular-nums"
               >
                 {d}
               </span>
@@ -192,13 +288,17 @@ export function CustomDatePicker({
                 <button
                   key={d}
                   type="button"
+                  data-ui-motion={customer ? "tab" : undefined}
                   onClick={() => handleSelectDay(d)}
-                  className={`h-8 w-8 mx-auto rounded-xl flex items-center justify-center text-[12px] font-mono transition-all cursor-pointer ${
+                  aria-label={customer ? formatDateDisplay(currentStr, true) : undefined}
+                  aria-pressed={customer ? isSelected : undefined}
+                  aria-current={customer && isToday ? "date" : undefined}
+                  className={`mx-auto flex size-8 items-center justify-center rounded-[8px] font-sans text-[12px] transition-colors cursor-pointer tabular-nums ${
                     isSelected
-                      ? "bg-emerald-600 text-white font-bold shadow-md shadow-emerald-600/30 scale-105"
+                      ? "bg-brand-strong font-semibold text-white"
                       : isToday
-                      ? "border border-emerald-500 font-bold text-emerald-600 hover:bg-emerald-50"
-                      : "text-slate-700 hover:bg-slate-100"
+                      ? "border border-brand font-semibold text-brand-strong hover:bg-brand-soft"
+                      : "text-ink hover:bg-surface-soft"
                   }`}
                 >
                   {d}
@@ -207,21 +307,36 @@ export function CustomDatePicker({
             })}
           </div>
 
-          <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-medium font-mono text-emerald-600">
+          <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 font-sans text-[12px] font-semibold">
             <button
               type="button"
               onClick={selectToday}
-              className="hover:text-emerald-700 hover:underline cursor-pointer"
+              data-ui-motion={customer ? "tab" : undefined}
+              className="text-brand-strong hover:underline cursor-pointer"
             >
               Hôm nay
             </button>
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="text-slate-400 hover:text-slate-600 cursor-pointer"
-            >
-              Đóng
-            </button>
+            <div className="flex items-center gap-3">
+              {allowClear && value ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange("");
+                    closeCalendar();
+                  }}
+                  className="text-ink-secondary hover:text-ink cursor-pointer"
+                >
+                  Xóa
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={closeCalendar}
+                className="text-ink-secondary hover:text-ink cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
           </div>
         </div>
       )}

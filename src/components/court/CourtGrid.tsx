@@ -4,12 +4,20 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { useCourtGrid } from "@/hooks/useCourt";
 import { CourtSlotCell } from "./CourtSlotCell";
 import { SlotPopup, SlotPopupState } from "./SlotPopup";
-import { SlotDisplayStatus, CourtGridResponse, CourtSlot } from "@/types";
+import { SlotDisplayStatus } from "@/types";
 import { DAY_OF_WEEK_LABEL } from "@/config/app";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/auth.store";
-import { getErrorMessage } from "@/utils";
+import { cn, formatDateTimeVN, getErrorMessage, getTodayVN, hasBookingEnded } from "@/utils";
+import { Button } from "@/components/ui/Button";
+import { useAllMyBookings } from "@/hooks/useBooking";
+import {
+  OperationsEmptyCard,
+  OperationsErrorCard,
+  OperationsLoadingCard,
+} from "@/components/ui/OperationsState";
 import { toast } from "sonner";
+import styles from "./court-selection.module.css";
 
 const START_HOUR = 5;
 const END_HOUR = 22;
@@ -31,17 +39,20 @@ interface CourtGridProps {
   date: string;
   showBookingDetails?: boolean;
   readOnly?: boolean;
+  variant?: "customer";
 }
 
-export function CourtGrid({ date, showBookingDetails = false, readOnly = false }: CourtGridProps) {
+export function CourtGrid({ date, showBookingDetails = false, readOnly = false, variant }: CourtGridProps) {
+  const customer = variant === "customer";
   const router = useRouter();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const { data, isLoading, isError, error } = useCourtGrid(date) as {
-    data: CourtGridResponse | undefined;
-    isLoading: boolean;
-    isError: boolean;
-    error: unknown;
-  };
+  const role = useAuthStore((state) => state.user?.role);
+  const { data, isLoading, isFetching, isError, error, refetch } = useCourtGrid(date);
+  const showOwnBookings = customer && isAuthenticated && role === "Customer";
+  const { data: ownBookings } = useAllMyBookings(showOwnBookings && !!data?.courts.some(
+    ({ slots }) => slots.some((slot) => slot.displayStatus === "BOOKED" && slot.bookingId),
+  ));
+  const ownBookingIds = new Set(showOwnBookings ? ownBookings?.map(({ bookingId }) => bookingId) : []);
 
   const [popup, setPopup] = useState<SlotPopupState | null>(null);
   const [selectedDuration, setSelectedDuration] = useState(0);
@@ -49,22 +60,18 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const now = new Date();
-  const nowTotalMin = now.getHours() * 60 + now.getMinutes();
-  const localToday = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const [hours, minutes] = customer
+    ? formatDateTimeVN(now.toISOString()).slice(-5).split(":").map(Number)
+    : [now.getHours(), now.getMinutes()];
+  const nowTotalMin = hours * 60 + minutes;
+  const localToday = customer ? getTodayVN() : `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   const nowSlotOffset = (nowTotalMin - START_HOUR * 60) / SLOT_MIN;
   const nowSlotIndex = Math.floor(nowSlotOffset);
   const nowFrac = nowSlotOffset - nowSlotIndex;
 
   useEffect(() => {
     const container = scrollContainerRef.current;
-    if (!container) return;
-
-    const handleWheel = (event: WheelEvent) => {
-      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-      event.preventDefault();
-      container.scrollLeft += event.deltaY * 1.2;
-    };
-    container.addEventListener("wheel", handleWheel, { passive: false });
+    if (!container || (customer && !data?.courts.length)) return;
 
     if (autoScrolledDateRef.current !== date) {
       const firstAllowedMinute = date === localToday
@@ -74,9 +81,7 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
       container.scrollLeft = slotIndex * 72;
       autoScrolledDateRef.current = date;
     }
-
-    return () => container.removeEventListener("wheel", handleWheel);
-  }, [date, data, localToday, nowTotalMin]);
+  }, [customer, date, data, localToday, nowTotalMin]);
 
   const dateObj = new Date(`${date}T00:00:00`);
   const dayLabel =
@@ -91,26 +96,15 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
       courtId: number,
       courtName: string,
       startMin: number,
-      slots: CourtSlot[]
     ) => {
       e.stopPropagation();
-      const target = e.currentTarget as HTMLElement;
-      const rect = target.getBoundingClientRect();
-
-      const centerX = rect.left + rect.width / 2;
-      const lx = Math.max(115, Math.min(window.innerWidth - 115, centerX));
-      const ly = rect.top - 10;
-
       setSelectedDuration(0);
       setPopup({
         courtId,
         date,
         courtName,
         startMinutes: startMin,
-        slots,
-        anchorEl: target,
-        x: lx,
-        y: ly,
+        anchorEl: e.currentTarget as HTMLElement,
       });
     },
     [date]
@@ -120,79 +114,124 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
     if (!popup || durationMinutes <= 0) return;
     const current = new Date();
     const currentMinutes = current.getHours() * 60 + current.getMinutes();
-    if (popup.date < localToday || (popup.date === localToday && popup.startMinutes <= currentMinutes)) {
+    const startTime = toHHMM(popup.startMinutes);
+    const past = customer
+      ? hasBookingEnded(popup.date, startTime)
+      : popup.date < localToday || (popup.date === localToday && popup.startMinutes <= currentMinutes);
+    if (past) {
       toast.error("Khung giờ này đã qua. Vui lòng chọn giờ khác.");
       setPopup(null);
       return;
     }
-    const startTime = toHHMM(popup.startMinutes);
     const endTime = toHHMM(popup.startMinutes + durationMinutes);
     const path = isAuthenticated ? "/booking" : "/booking/guest";
     router.push(`${path}?courtId=${popup.courtId}&date=${popup.date}&startTime=${startTime}&endTime=${endTime}`);
     setPopup(null);
   }
 
-  if (isLoading) {
+  if (!customer && isLoading) {
     return (
-      <div className="bg-white rounded-2xl h-40 flex items-center justify-center text-sm text-gray-400">
-        Đang tải lịch sân...
-      </div>
+      <OperationsLoadingCard
+        title="Lịch sân theo ngày"
+        subtitle="Đang tải dữ liệu…"
+        rows={4}
+      />
     );
   }
 
-  if (isError || !data) {
+  if (!isLoading && (!data || (!customer && isError))) {
     return (
-      <div className="bg-white rounded-2xl h-40 flex items-center justify-center text-sm text-red-400">
-        {getErrorMessage(error)}
-      </div>
+      <OperationsErrorCard
+        title="Không thể tải lịch sân"
+        message={getErrorMessage(error)}
+        secondaryMessage={customer ? "" : undefined}
+        footerNote={customer ? "" : undefined}
+        retryLabel={customer ? "Tải lại lịch" : undefined}
+        onRetry={() => void refetch()}
+        className={customer ? styles.errorCard : undefined}
+      />
     );
   }
 
-  const courts = data.courts;
+  const courts = data?.courts ?? [];
+  const gridHasError = customer && isError;
+  const activePopup = popup?.date === date ? popup : null;
+  const selectedSlots = activePopup ? courts.find(({ court }) => court.courtId === activePopup.courtId)?.slots : undefined;
+  const CourtNameCell = customer ? "th" : "td";
+  const refreshStatus = customer && (
+    <div className={styles.refreshStatus}>
+      <span role="status">{isFetching && !isLoading ? "Đang cập nhật lịch sân…" : ""}</span>
+      {gridHasError && (
+        <div className={styles.refreshError} data-ui-motion="notice">
+          <p role="alert">Không thể cập nhật lịch sân. Vui lòng tải lại để chọn giờ.</p>
+          <Button type="button" variant="outline" disabled={isFetching} onClick={() => void refetch()}>
+            Tải lại lịch
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+
+  if (courts.length === 0 && !isLoading && !activePopup) {
+    return (
+      <>
+        {refreshStatus}
+        <OperationsEmptyCard
+          headerTitle={customer ? undefined : `${dayLabel} · ${dateLabel}`}
+          headerSubtitle="34 khung giờ · 05:00–22:00"
+          icon="calendar_month"
+          title="Chưa có dữ liệu sân"
+          description={customer ? "Chưa có sân để hiển thị cho ngày đã chọn. Bạn có thể chọn ngày khác." : "Không tìm thấy sân hoạt động cho ngày đã chọn."}
+          className={customer ? styles.emptyCard : undefined}
+        />
+      </>
+    );
+  }
 
   return (
     <>
-      <div
-        className="bg-white rounded-2xl overflow-hidden"
-        style={{ boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}
-      >
+      {refreshStatus}
+      <div className={cn("overflow-hidden rounded-[12px] border border-line bg-white", customer && styles.frame)}>
         {/* Header */}
-        <div className="px-5 py-3 border-b border-gray-100 flex items-center gap-3">
-          <div>
-            <span className="font-display text-[15px] font-bold text-gray-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+          <div className="flex items-baseline gap-2">
+            <span className="font-display text-[18px] font-medium leading-[26px] text-ink">
               {dayLabel}
             </span>
-            <span className="font-mono text-[13px] text-gray-400 ml-1.5">
+            <span className="font-sans text-[14px] font-medium text-ink-secondary tabular-nums">
               {dateLabel}
             </span>
           </div>
-          <div className="ml-auto flex items-center gap-1.5 font-mono text-[11px] text-gray-500">
-            <span
-              className="w-[7px] h-[7px] rounded-full bg-green-500 inline-block"
-              style={{ animation: "pulse 2s infinite" }}
-            />
-            Cập nhật mỗi 30 giây
+          <div className="flex flex-wrap items-center gap-4 font-sans text-[12px] text-ink-secondary">
+            <span className="tabular-nums">34 khung giờ · 05:00–22:00</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-block size-[7px] animate-pulse rounded-full bg-brand"
+                aria-hidden="true"
+              />
+              Cập nhật mỗi 30 giây
+            </span>
           </div>
         </div>
 
         {/* Scrollable grid */}
         <div
           ref={scrollContainerRef}
-          className="overflow-x-auto [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-thumb]:rounded-full"
+          className={cn("overflow-x-auto", customer && styles.gridScroll)}
+          role={customer ? "region" : undefined}
+          aria-label={customer ? "Lịch sân theo giờ" : undefined}
+          aria-describedby={customer ? "court-grid-hint" : undefined}
+          tabIndex={customer ? 0 : undefined}
         >
-          <table className="border-collapse" style={{ tableLayout: "fixed" }}>
+          <table className={cn("border-collapse", customer && styles.table)} style={{ tableLayout: "fixed" }}>
+            {customer && <caption className="sr-only">Lịch sân · {dayLabel}, {dateLabel}</caption>}
             <thead>
               <tr>
                 {/* Corner */}
                 <th
-                  className="font-mono text-[11px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b-2 border-b-gray-200 border-r border-r-gray-200 sticky left-0 z-[11]"
-                  style={{
-                    width: 148,
-                    minWidth: 148,
-                    padding: "12px 16px",
-                    background: "#fafafa",
-                    textAlign: "left",
-                  }}
+                  scope="col"
+                  className="sticky left-0 z-[11] border-b border-line border-r border-line bg-surface-bg px-4 py-3 text-left font-sans text-[12px] font-semibold leading-[16px] text-ink-secondary"
+                  style={customer ? undefined : { width: 148, minWidth: 148 }}
                 >
                   Sân
                 </th>
@@ -202,17 +241,13 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
                   return (
                     <th
                       key={i}
-                      className={`font-mono text-[11px] font-medium text-gray-400 border-b-2 border-b-gray-200 whitespace-nowrap text-center ${
+                      scope="col"
+                      className={`whitespace-nowrap border-b border-line bg-surface-bg py-2.5 text-center font-sans text-[12px] leading-[16px] tabular-nums ${
                         isHour
-                          ? "font-semibold text-gray-500 border-r border-r-gray-300"
-                          : "border-r border-r-gray-200"
+                          ? "border-r border-line-strong font-semibold text-ink"
+                          : "border-r border-line font-normal text-ink-secondary"
                       }`}
-                      style={{
-                        width: 72,
-                        minWidth: 72,
-                        padding: "10px 0",
-                        background: "#fafafa",
-                      }}
+                      style={{ width: 72, minWidth: 72 }}
                     >
                       {slotKey(i)}
                     </th>
@@ -221,20 +256,29 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
               </tr>
             </thead>
             <tbody>
+              {customer && isLoading && (
+                <tr aria-hidden="true" className="animate-pulse">
+                  <th scope="row"><span className={styles.placeholderName} /></th>
+                  {Array.from({ length: TOTAL_SLOTS }, (_, index) => <td key={index} className={styles.placeholderSlot}>—</td>)}
+                </tr>
+              )}
               {courts.map((court) => (
                 <tr key={court.court.courtId}>
                   {/* Court info cell */}
-                  <td
-                    className="border-b border-b-gray-100 border-r border-r-gray-200 bg-white sticky left-0 z-[5]"
-                    style={{ padding: "10px 16px", height: 56, minWidth: 130 }}
+                  <CourtNameCell
+                    scope={customer ? "row" : undefined}
+                    className="sticky left-0 z-[5] border-b border-line border-r border-line bg-white px-4 py-2.5"
+                    style={customer ? undefined : { height: 56, minWidth: 148 }}
                   >
-                    <div className="text-[13px] font-semibold text-gray-900 leading-snug">
+                    <div className="font-sans text-[14px] font-semibold leading-[20px] text-ink">
                       {court.court.name}
                     </div>
-                    <div className="font-mono text-[10px] text-gray-400 mt-px">
-                      {court.court.description}
-                    </div>
-                  </td>
+                    {court.court.description && (
+                      <div className={cn("font-sans text-[12px] leading-[16px] text-ink-secondary", !customer && "truncate")}>
+                        {court.court.description}
+                      </div>
+                    )}
+                  </CourtNameCell>
 
                   {Array.from({ length: TOTAL_SLOTS }, (_, i) => {
                     const totalMin = START_HOUR * 60 + i * SLOT_MIN;
@@ -242,11 +286,16 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
                     const slotFound = court.slots.find(
                       (s) => s.startTime === slotKey(i)
                     );
-                    const slotIsPast = date < localToday ||
-                      (date === localToday && totalMin <= now.getHours() * 60 + now.getMinutes());
-                    const slotStatus: SlotDisplayStatus = slotIsPast
-                      ? "CLOSED"
-                      : slotFound?.displayStatus ?? "CLOSED";
+                    const slotIsPast = date < localToday || (date === localToday && totalMin <= nowTotalMin);
+                    const slotStatus: SlotDisplayStatus =
+                      slotFound?.displayStatus === "BOOKED"
+                        ? "BOOKED"
+                        : slotIsPast
+                        ? "CLOSED"
+                        : slotFound?.displayStatus ?? "CLOSED";
+                    const bookedByCustomer = slotFound?.bookingId && ownBookingIds.has(slotFound.bookingId);
+                    const displayStatus = slotStatus === "BOOKED" ? (bookedByCustomer ? "mine" : "booked")
+                      : slotIsPast ? "past" : slotStatus === "CLOSED" ? "closed" : "available";
 
                     return (
                       <CourtSlotCell
@@ -260,17 +309,22 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
                         isPast={slotIsPast}
                         isMine={slotFound?.isMine === true}
                         courtName={court.court.name}
-                        onClickAvailable={readOnly ? undefined : (e, name, min) =>
-                          handleClickAvailable(e, court.court.courtId, name, min, court.slots)
+                        customer={customer ? {
+                          status: displayStatus,
+                          time: `${slotKey(i)}–${toHHMM(totalMin + SLOT_MIN)}`,
+                          selected: activePopup?.courtId === court.court.courtId && activePopup.startMinutes === totalMin,
+                        } : undefined}
+                        onClickAvailable={readOnly || gridHasError ? undefined : (e, name, min) =>
+                          handleClickAvailable(e, court.court.courtId, name, min)
                         }
                       >
                         {showBookingDetails && slotFound?.displayStatus === "BOOKED" && (
-                          <div className="text-center leading-tight text-gray-700">
-                            <p className="text-[10px] font-semibold">Đã đặt</p>
-                            <p className="mt-1 font-mono text-[8px]">
-                              {slotFound.startTime}–{slotFound.endTime}
-                            </p>
-                          </div>
+                          <span
+                            title={`${slotFound.startTime}–${slotFound.endTime}`}
+                            className="font-sans text-[12px] font-medium text-ink-secondary"
+                          >
+                            Đã đặt
+                          </span>
                         )}
                       </CourtSlotCell>
                     );
@@ -280,35 +334,49 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
             </tbody>
           </table>
         </div>
+        {customer && isLoading && (
+          <div className={styles.loading} role="status" aria-busy="true">
+            <strong>Đang tải lịch sân…</strong>
+            <p>Bạn có thể chọn giờ sau khi lịch được tải.</p>
+          </div>
+        )}
 
         {/* Legend */}
-        <div className="flex items-center gap-[18px] px-5 py-2.5 border-t border-gray-100 justify-end">
+        <div className={cn("flex flex-wrap items-center justify-end gap-5 border-t border-line px-5 py-3", customer && styles.customerLegend)}>
+          {customer && <p id="court-grid-hint">Cuộn ngang để xem toàn bộ lịch</p>}
           {[
             {
               label: "Còn trống",
-              style: { background: "#fff", border: "1px solid #d1d5db" },
+              style: { background: "#FFFFFF", border: "1px solid #B9C8D6" },
             },
             {
               label: "Đã đặt",
-              style: { background: "#e5e7eb", border: "1px solid #d1d5db" },
+              style: { background: "#EDF2F6", border: "1px solid #DCE5ED" },
             },
-            { label: "Đặt của bạn", style: { background: "#10b981" } },
             {
-              label: "Đóng cửa",
+              label: customer ? "Đơn của bạn" : "Đặt của bạn",
+              style: { background: "#087F5B", border: "1px solid #066649" },
+            },
+            {
+              label: "Đóng / quá giờ",
               style: {
                 backgroundImage:
-                  "repeating-linear-gradient(-45deg,#d1d5db 0px,#d1d5db 1.5px,#e5e7eb 1.5px,#e5e7eb 8px)",
-                border: "1px solid #d1d5db",
+                  "repeating-linear-gradient(-45deg,#DCE5ED 0px,#DCE5ED 1.5px,#EDF2F6 1.5px,#EDF2F6 8px)",
+                border: "1px solid #DCE5ED",
               },
             },
-          ].filter((item) => !readOnly || item.label !== "Đặt của bạn").map((item) => (
+          ].filter((item) => customer
+            ? showOwnBookings || item.label !== "Đơn của bạn"
+            : !readOnly || item.label !== "Đặt của bạn"
+          ).map((item) => (
             <div
               key={item.label}
-              className="flex items-center gap-1.5 text-[11px] text-gray-500"
+              className="flex items-center gap-2 font-sans text-[12px] leading-[16px] text-ink-secondary"
             >
               <div
-                className="w-5 h-3.5 rounded-[4px] flex-shrink-0"
+                className="h-3.5 w-5 shrink-0 rounded-[4px]"
                 style={item.style}
+                aria-hidden={customer ? true : undefined}
               />
               {item.label}
             </div>
@@ -317,9 +385,13 @@ export function CourtGrid({ date, showBookingDetails = false, readOnly = false }
       </div>
 
       {/* Popup */}
-      {!readOnly && popup && (
+      {!readOnly && activePopup && (
         <SlotPopup
-          state={popup}
+          customer={customer}
+          state={activePopup}
+          slots={selectedSlots}
+          availabilityError={gridHasError}
+          focusFallback={scrollContainerRef}
           selectedDuration={selectedDuration}
           onSelectDuration={setSelectedDuration}
           onReserve={handleReserve}

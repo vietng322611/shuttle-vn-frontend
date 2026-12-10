@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-
-import { Card } from "@/components/ui/Card";
+import { AuthPage } from "@/components/auth/AuthPage";
 import { SetPasswordForm } from "@/components/auth/SetPasswordForm";
 
 export const metadata: Metadata = {
-  title: "Đặt mật khẩu",
+  title: "Thiết lập mật khẩu",
   referrer: "no-referrer",
 };
 
@@ -18,30 +17,23 @@ function firstValue(value: SearchParamValue): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
-export default async function SetPasswordPage({
-  searchParams,
-}: SetPasswordPageProps) {
+export default async function SetPasswordPage({ searchParams }: SetPasswordPageProps) {
   const { email, token } = await searchParams;
 
   return (
-    <main className="w-full max-w-[420px]">
-      <Card className="px-8 py-9">
-        <div className="mb-7 flex flex-col items-center">
-          <div className="flex items-center gap-2">
-            <span
-              className="material-symbols-outlined text-[30px] text-emerald-500"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              sports_tennis
-            </span>
-            <span className="font-display text-[22px] font-bold tracking-tight text-gray-900">
-              ShuttleVN
-            </span>
-          </div>
-        </div>
-
-        <SetPasswordForm email={firstValue(email)} token={firstValue(token)} />
-      </Card>
-    </main>
+    <AuthPage
+      route="set-password"
+      title="Thiết lập mật khẩu"
+      description="Tạo mật khẩu để kích hoạt tài khoản ShuttleVN."
+      intro={{
+        title: "Thiết lập mật khẩu. Kích hoạt tài khoản.",
+        description: "Hoàn tất bước kích hoạt từ liên kết trong email của bạn.",
+        detailTitle: "Bắt đầu với mật khẩu riêng của bạn",
+        detail: "Tạo mật khẩu mới và nhập lại để xác nhận. Sau khi kích hoạt, bạn có thể đăng nhập vào ShuttleVN.",
+      }}
+      note="Mở trang này từ liên kết kích hoạt trong email của bạn."
+    >
+      <SetPasswordForm email={firstValue(email)} token={firstValue(token)} />
+    </AuthPage>
   );
 }

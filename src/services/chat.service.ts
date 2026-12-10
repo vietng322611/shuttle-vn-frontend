@@ -1,4 +1,4 @@
-import axiosInstance from "@/lib/axios";
+import axiosInstance, { getCsrfTokenFromCookie } from "@/lib/axios";
 import type {
   AssistantChatMessage,
   AssistantChatRequest,
@@ -99,6 +99,7 @@ export const chatService = {
   ): Promise<void> {
     const url = `${axiosInstance.defaults.baseURL ?? ""}/assistant/chat/stream`;
     const body: AssistantChatRequest = { messages };
+    const csrfToken = getCsrfTokenFromCookie();
 
     let response: Response;
     try {
@@ -107,6 +108,7 @@ export const chatService = {
         headers: {
           "Content-Type": "application/json",
           Accept: "text/event-stream",
+          ...(csrfToken && { "X-CSRF-TOKEN": csrfToken }),
         },
         body: JSON.stringify(body),
         signal,
@@ -117,7 +119,11 @@ export const chatService = {
     }
 
     if (!response.ok) throw toHttpError(response);
-    if (!response.body) throw new ChatStreamError("unavailable");
+    const mediaType = response.headers.get("Content-Type")?.split(";")[0].trim();
+    if (!response.body || mediaType?.toLowerCase() !== "text/event-stream") {
+      await response.body?.cancel().catch(() => undefined);
+      throw new ChatStreamError("unavailable");
+    }
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder("utf-8");
@@ -161,9 +167,10 @@ export const chatService = {
     } catch (error) {
       if (signal.aborted) throw error;
       throw new ChatStreamError("unavailable");
+    } finally {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
     }
-
-    await reader.cancel().catch(() => undefined);
 
     if (!finished) throw new ChatStreamError("unavailable");
   },
