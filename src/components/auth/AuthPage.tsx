@@ -21,8 +21,6 @@ interface AuthPageProps {
 export function AuthPage({
   route, title, description, intro, children, navigation, note,
 }: AuthPageProps) {
-  const hasIntroImage = route === "login" || route === "register";
-
   return (
     <main className={styles.page}>
       <div className={styles.card} data-route={route} data-ui-motion="entrance">
@@ -43,19 +41,17 @@ export function AuthPage({
       </div>
       <div
         className={styles.intro}
-        data-has-image={hasIntroImage ? "" : undefined}
+        data-has-image=""
         data-ui-motion="entrance"
       >
-        {hasIntroImage && (
-          <Image
-            className={styles.introImage}
-            src="/images/badminton-login.png"
-            alt=""
-            fill
-            sizes="(min-width: 1440px) 600px, 42vw"
-            fetchPriority="high"
-          />
-        )}
+        <Image
+          className={styles.introImage}
+          src="/images/badminton-login.png"
+          alt=""
+          fill
+          sizes="(min-width: 1440px) 600px, 42vw"
+          fetchPriority="high"
+        />
         <h2 className={styles.introTitle}>{intro.title}</h2>
         <p>{intro.description}</p>
         <div className={styles.introDetails}>

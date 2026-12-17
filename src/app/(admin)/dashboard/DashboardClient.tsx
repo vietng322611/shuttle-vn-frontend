@@ -121,7 +121,7 @@ export default function DashboardClient() {
           </p>
         </div>
 
-        <div className="flex h-[44px] w-full items-center gap-3 rounded-[8px] border border-line bg-white px-3.5 sm:w-[272px]">
+        <div className="flex h-[44px] w-fit max-w-full items-center gap-2.5 rounded-[8px] border border-line bg-white px-3.5">
           <span
             className="material-symbols-outlined text-[20px] text-ink"
             aria-hidden="true"

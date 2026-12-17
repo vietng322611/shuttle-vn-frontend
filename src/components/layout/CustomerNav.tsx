@@ -91,9 +91,9 @@ export function CustomerNav() {
         }
       }}
     >
-      <div className={cn(styles.container, styles.headerRow)}>
+      <div className={styles.headerRow}>
         <Link href="/courts" className={cn(styles.control, styles.brand)}>
-          <BrandMark />
+          <BrandMark className={styles.brandMark} />
           ShuttleVN
         </Link>
 

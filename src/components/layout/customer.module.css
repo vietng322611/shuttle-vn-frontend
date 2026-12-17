@@ -1,7 +1,9 @@
 .shell {
+  --customer-content-width: 90rem;
   --customer-gutter: 1rem;
   --customer-header-height: 4rem;
   --customer-control-height: 2.75rem;
+  --customer-control-padding: 0.75rem;
   --customer-control-radius: var(--radius-md);
   --customer-panel-radius: var(--radius-lg);
   --customer-motion-feedback: var(--motion-feedback);
@@ -17,7 +19,7 @@
 
 .container {
   width: 100%;
-  max-width: 90rem;
+  max-width: var(--customer-content-width);
   min-width: 0;
   margin-inline: auto;
   padding-inline: var(--customer-gutter);
@@ -41,11 +43,15 @@
 }
 
 .headerRow {
+  --header-inset: var(--customer-gutter);
+  --header-gap: 0.5rem;
+
   display: flex;
   min-height: var(--customer-header-height);
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--header-gap);
+  padding-inline: var(--header-inset);
 }
 
 .brand {
@@ -53,8 +59,9 @@
   gap: 0.625rem;
   font-family: var(--font-display), var(--font-inter), sans-serif;
   font-size: 1.125rem;
-  font-weight: 500;
-  line-height: 1.625rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 .headerActions {
@@ -71,7 +78,7 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--customer-control-radius);
-  padding-inline: 0.75rem;
+  padding-inline: var(--customer-control-padding);
   cursor: pointer;
 }
 
@@ -274,13 +281,24 @@
   text-underline-offset: 0.2em;
 }
 
-@container customer-header (max-width: 22rem) {
+@container customer-header (max-width: 23.5rem) {
+  .headerRow {
+    --header-inset: 0.5rem;
+    --header-gap: 0.25rem;
+  }
+
+  .brand {
+    gap: 0.375rem;
+    font-size: 1rem;
+  }
+
   .headerActions {
-    gap: 4px;
+    gap: var(--header-gap);
   }
 
   .login {
-    padding-inline: 10px;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -293,12 +311,30 @@
 @media (min-width: 48rem) {
   .shell {
     --customer-gutter: 1.5rem;
+    --customer-header-height: 4.75rem;
   }
 }
 
 @container customer-header (min-width: 48rem) {
+  .headerRow {
+    flex-wrap: nowrap;
+  }
+
   .brand {
-    margin-inline-end: clamp(0.5rem, calc((100vw - 48rem) / 7), 7rem);
+    /* Match the visual gap between desktop nav links (2 * control-padding). */
+    margin-inline-end: calc(var(--customer-control-padding) - var(--header-gap));
+    gap: 0.75rem;
+    font-size: 1.5rem;
+  }
+
+  .brandMark {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 11px;
+  }
+
+  .brandMark > :global(.material-symbols-outlined) {
+    font-size: 1.75rem;
   }
 
   .desktopNav {
@@ -314,10 +350,28 @@
 @media (min-width: 64rem) {
   .shell {
     --customer-gutter: 2.5rem;
+    --customer-header-height: 5rem;
   }
 }
 
 @container customer-header (min-width: 64rem) {
+  .brand {
+    /* Match the visual gap between desktop nav links (1rem + 2 * control-padding). */
+    margin-inline-end: calc(1rem + var(--customer-control-padding) - var(--header-gap));
+    gap: 0.875rem;
+    font-size: 1.625rem;
+  }
+
+  .brandMark {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 12px;
+  }
+
+  .brandMark > :global(.material-symbols-outlined) {
+    font-size: 1.875rem;
+  }
+
   .desktopNav,
   .headerActions {
     gap: 1rem;

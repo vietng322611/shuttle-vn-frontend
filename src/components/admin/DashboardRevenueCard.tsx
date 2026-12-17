@@ -206,25 +206,19 @@ export function DashboardRevenueCard({
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="relative flex h-[110px] flex-col justify-between pt-3">
-            <div className="h-px w-full bg-surface-soft" />
-            <div className="h-px w-full bg-surface-soft" />
-            <div className="relative flex items-center">
-              <span className="mr-3 font-sans text-[12px] text-ink-secondary tabular-nums">
-                0
-              </span>
-              <div className="relative h-px flex-1 bg-line">
-                <span
-                  aria-hidden="true"
-                  className="absolute left-1/2 top-1/2 size-[8px] -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-brand"
-                />
-              </div>
-            </div>
-            <p className="text-center font-sans text-[12px] text-ink-secondary tabular-nums">
-              {format(parseISO(summaryDate), "dd/MM")}
-            </p>
-            <p className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-sans text-[14px] text-ink-secondary">
+          <div className="grid h-[110px] grid-cols-[auto_minmax(0,1fr)] grid-rows-[1px_minmax(0,1fr)_1px_auto] items-center gap-x-3 pt-3">
+            <div aria-hidden="true" className="col-start-2 row-start-1 border-t border-surface-soft" />
+            <p className="col-start-2 row-start-2 px-2 text-center font-sans text-[14px] leading-[18px] wrap-anywhere text-ink-secondary">
               Chưa có doanh thu trong ngày
+            </p>
+            <span className="col-start-1 row-start-3 font-sans text-[12px] leading-4 text-ink-secondary tabular-nums">
+              0
+            </span>
+            <div aria-hidden="true" className="relative col-start-2 row-start-3 h-px bg-line">
+              <span className="absolute left-1/2 top-1/2 size-[8px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand" />
+            </div>
+            <p className="col-start-2 row-start-4 mt-3 text-center font-sans text-[12px] leading-4 text-ink-secondary tabular-nums">
+              {format(parseISO(summaryDate), "dd/MM")}
             </p>
           </div>
         )}
